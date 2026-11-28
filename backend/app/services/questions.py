@@ -1,5 +1,6 @@
 """Банк вопросов: добавление, выборка и счётчики."""
 
+import asyncio
 import hashlib
 import re
 import uuid
@@ -26,6 +27,7 @@ BASE_TYPE_DIFFICULTY = {
     "diagnostic": 4,
     "architectural": 5,
 }
+QUESTION_BATCH_CHUNK_SIZE = 5
 
 FORBIDDEN_QUESTION_PATTERNS = (
     re.compile(r"^\s*что такое\b", re.IGNORECASE),
@@ -259,7 +261,17 @@ async def ensure_question_bank(
 
     added = 0
     for _ in range(2):
-        generated = await generate_question_batch(provider, topic, pending)
+        chunks = [
+            pending[index : index + QUESTION_BATCH_CHUNK_SIZE]
+            for index in range(0, len(pending), QUESTION_BATCH_CHUNK_SIZE)
+        ]
+        batch_results = await asyncio.gather(
+            *(
+                generate_question_batch(provider, topic, chunk)
+                for chunk in chunks
+            )
+        )
+        generated = [item for result in batch_results for item in result]
         if not generated:
             break
         added += await add_questions(session, topic.id, None, generated)
@@ -287,11 +299,13 @@ async def pick_test_questions(
     topic_id: uuid.UUID,
     *,
     count: int = 10,
+    strict_types: bool = True,
 ) -> tuple[QuestionItem, ...]:
     """Собирает тест по слотам «сложность + тип» без повторов принципа.
 
     Для 10 вопросов каждый тип встречается дважды, а сложности 1–5
-    распределены по два. При нехватке вопросов допускается добор.
+    распределены по два. При strict_types=False недостающие типы можно
+    заменить любыми вопросами — это режим предпросмотра банка.
     """
     count = max(1, count)
     selected: list[QuestionItem] = []
@@ -319,7 +333,7 @@ async def pick_test_questions(
                 exclude_ids=selected_ids,
                 exclude_principles=selected_principles,
             )
-        if not picked:
+        if not picked and not strict_types:
             picked = await pick_questions(
                 session,
                 topic_id,

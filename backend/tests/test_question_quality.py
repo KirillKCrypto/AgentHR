@@ -152,14 +152,17 @@ class BatchProvider:
         temperature: float | None = None,
     ) -> StructuredResult:
         self.calls += 1
+        call = self.calls
         return StructuredResult(
             data={
                 "questions": [
                     {
                         "slot": index,
-                        "text": f"Какой принцип проверяет ситуация номер {index}?",
-                        "competency": f"компетенция {index}",
-                        "principle_key": f"batch_principle_{index}",
+                        "text": (
+                            f"Какой принцип проверяет ситуация {call}-{index}?"
+                        ),
+                        "competency": f"компетенция {call}-{index}",
+                        "principle_key": f"batch_principle_{call}_{index}",
                         "expected_points": ["причина", "решение", "ограничение"],
                     }
                     for index in range(1, 11)
@@ -168,8 +171,8 @@ class BatchProvider:
         )
 
 
-async def test_ensure_question_bank_uses_single_batch_call(seeded_db: None) -> None:
-    """Ленивая генерация банка укладывается в один LLM-вызов."""
+async def test_ensure_question_bank_uses_parallel_batches(seeded_db: None) -> None:
+    """Ленивая генерация банка укладывается в два параллельных batch-вызова."""
     async with async_session_factory() as session:
         topic = _topic()
         session.add(topic)
@@ -182,7 +185,7 @@ async def test_ensure_question_bank_uses_single_batch_call(seeded_db: None) -> N
             await session.commit()
 
             assert added == 10
-            assert provider.calls == 1
+            assert provider.calls == 2
         finally:
             await _cleanup(session, topic.id)
 

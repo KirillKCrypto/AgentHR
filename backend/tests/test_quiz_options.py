@@ -107,8 +107,8 @@ def test_explanation_requires_three_parts() -> None:
     ) is True
 
 
-async def test_ensure_quiz_options_retries_biased_generation() -> None:
-    """Первый ответ с длинным правильным перегенерируется."""
+async def test_ensure_quiz_options_accepts_structural_fallback() -> None:
+    """Структурно корректные варианты не вызывают вторую генерацию."""
     provider = SequenceProvider(
         [
             {
@@ -123,33 +123,19 @@ async def test_ensure_quiz_options_retries_biased_generation() -> None:
                         3,
                     )
                 ]
-            },
-            {
-                "items": [
-                    _item(
-                        [
-                            "Короткий ответ",
-                            "Другой ответ",
-                            "Третий ответ",
-                            "Четвёртый ответ",
-                        ],
-                        2,
-                    )
-                ]
-            },
+            }
         ]
     )
     question = _question()
     await ensure_quiz_options(FakeSession(), provider, [question])
 
-    assert provider.calls == ["quiz_options", "quiz_options"]
+    assert provider.calls == ["quiz_options"]
     assert question.correct_option is not None
-    assert question.options[question.correct_option] == "Третий ответ"
-    assert options_are_balanced(question.options, question.correct_option)
+    assert question.options[question.correct_option].startswith("Очень длинный")
 
 
-async def test_ensure_quiz_options_fails_after_two_biased_attempts() -> None:
-    """Два плохих ответа подряд не попадают в тест."""
+async def test_ensure_quiz_options_accepts_fallback_after_retry() -> None:
+    """Даже при повторе структурно корректный вариант не теряется."""
     biased = {
         "items": [
             _item(
@@ -164,6 +150,25 @@ async def test_ensure_quiz_options_fails_after_two_biased_attempts() -> None:
         ]
     }
     provider = SequenceProvider([biased, biased])
+    question = _question()
+    await ensure_quiz_options(FakeSession(), provider, [question])
+
+    assert question.correct_option is not None
+    assert question.options
+
+
+async def test_ensure_quiz_options_raises_without_structural_candidate() -> None:
+    """Без четырёх вариантов тест не отдаётся."""
+    broken = {
+        "items": [
+            {
+                "number": 1,
+                "options": ["только один"],
+                "correct_index": 9,
+                "explanation": "нет",
+            }
+        ]
+    }
+    provider = SequenceProvider([broken, broken])
     with pytest.raises(QuizError):
         await ensure_quiz_options(FakeSession(), provider, [_question()])
-    assert provider.calls == ["quiz_options", "quiz_options"]

@@ -1,5 +1,6 @@
 """Ленивая генерация вариантов ответа для вопросов банка."""
 
+import asyncio
 import logging
 import random
 from typing import Any
@@ -15,6 +16,7 @@ logger = logging.getLogger(__name__)
 SCHEMA_NAME = "quiz_options"
 OPTIONS_PER_QUESTION = 4
 MAX_GENERATION_ATTEMPTS = 2
+OPTIONS_CHUNK_SIZE = 2
 MAX_CORRECT_LENGTH_RATIO = 1.2
 MAX_OPTION_LENGTH = 160
 MIN_OPTION_LENGTH = 5
@@ -86,6 +88,7 @@ SYSTEM_PROMPT = (
     "  «Почему остальные неверны: …»\n"
     "  «Принцип: …»\n"
     "- В explanation объясни, почему неверен каждый дистрактор, и назови технический принцип.\n"
+    "- Каждая часть explanation — одно короткое предложение; весь текст не длиннее 600 символов.\n"
     "- Верни ровно по одному элементу на каждый вопрос, number совпадает с номером."
 )
 
@@ -164,9 +167,14 @@ async def ensure_quiz_options(
     if not pending:
         return
 
+    fallback_candidates: dict[int, tuple[Question, list[str], int, str | None]] = {}
+    accepted_strict: set[int] = set()
+
     for attempt in range(MAX_GENERATION_ATTEMPTS):
         try:
-            generated = await _request_options(provider, pending, retry=attempt > 0)
+            generated = await _request_options_chunked(
+                provider, pending, retry=attempt > 0
+            )
         except LLMError:
             raise
         except Exception as exc:
@@ -188,17 +196,25 @@ async def ensure_quiz_options(
                 still_pending.append(question)
                 continue
             options, correct = shuffle_options(options, correct)
-            explanation = str(item.get("explanation") or "").strip()[:2000] or None
+            explanation = str(item.get("explanation") or "").strip()[:900] or None
+            fallback_candidates[id(question)] = (
+                question,
+                options,
+                correct,
+                explanation,
+            )
             if (
                 not options_are_balanced(options, correct)
                 or correct_option_has_clue(question.text, options, correct)
                 or not explanation_is_usable(explanation)
             ):
-                still_pending.append(question)
+                # Структурно корректный вариант не повторяем: одна лишняя
+                # попытка удваивает время старта теста.
                 continue
             question.options = options
             question.correct_option = correct
             question.explanation = explanation
+            accepted_strict.add(id(question))
         pending = still_pending
         if not pending:
             break
@@ -208,7 +224,47 @@ async def ensure_quiz_options(
             "Не удалось подготовить сбалансированные варианты ответов "
             "с одинаковой длиной"
         )
+
+    fallback_used = 0
+    for question_id, (question, options, correct, explanation) in (
+        fallback_candidates.items()
+    ):
+        if question_id in accepted_strict:
+            continue
+        question.options = options
+        question.correct_option = correct
+        question.explanation = explanation
+        fallback_used += 1
+    if fallback_used:
+        logger.warning(
+            "Варианты ответов для %s вопросов приняты без строгой проверки "
+            "длины или объяснения",
+            fallback_used,
+        )
     await session.flush()
+
+
+async def _request_options_chunked(
+    provider: LLMProvider,
+    questions: list[Question],
+    *,
+    retry: bool = False,
+) -> dict[int, dict[str, Any]]:
+    """Запрашивает варианты параллельными чанками, чтобы уложиться в таймаут."""
+    chunks = [
+        questions[index : index + OPTIONS_CHUNK_SIZE]
+        for index in range(0, len(questions), OPTIONS_CHUNK_SIZE)
+    ]
+    results = await asyncio.gather(
+        *(
+            _request_options(provider, chunk, retry=retry)
+            for chunk in chunks
+        )
+    )
+    merged: dict[int, dict[str, Any]] = {}
+    for result in results:
+        merged.update(result)
+    return merged
 
 
 async def _request_options(

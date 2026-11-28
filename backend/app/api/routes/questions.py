@@ -69,6 +69,12 @@ async def start_quiz(
         )
         await db.flush()
         picked = await pick_test_questions(db, topic.id, count=payload.count)
+    if len(picked) < payload.count:
+        # Если LLM не добрала нужные типы, отдаём тест из доступных вопросов,
+        # а не падаем с 422. Качество типов уже проверил детерминированный слой.
+        picked = await pick_test_questions(
+            db, topic.id, count=payload.count, strict_types=False
+        )
     if not picked:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -243,7 +249,9 @@ async def read_test(
 ) -> list[QuestionRead]:
     """Открытые вопросы разной сложности без вариантов ответа."""
     topic = await _load_topic(db, topic_key)
-    questions = await pick_test_questions(db, topic.id, count=count)
+    questions = await pick_test_questions(
+        db, topic.id, count=count, strict_types=False
+    )
     return [
         QuestionRead(
             id=item.id,
