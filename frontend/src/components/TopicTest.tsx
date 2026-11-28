@@ -25,7 +25,7 @@ interface QuizDraft {
 }
 
 function draftKey(topicKey: string): string {
-  return `agenthr.quiz.draft:${encodeURIComponent(topicKey)}`
+  return `agenthr.quiz.draft.v2:${encodeURIComponent(topicKey)}`
 }
 
 function loadDraft(topicKey: string): QuizDraft | null {
