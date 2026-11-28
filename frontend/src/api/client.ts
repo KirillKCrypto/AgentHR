@@ -35,6 +35,9 @@ export type InterviewReportTopicRead = components['schemas']['InterviewReportTop
 export type TranscriptionRead = components['schemas']['TranscriptionRead']
 export type DashboardRead = components['schemas']['DashboardRead']
 export type PlanProgressRead = components['schemas']['PlanProgressRead']
+export type LlmSettingsRead = components['schemas']['LlmSettingsRead']
+export type LlmSettingsUpdate = components['schemas']['LlmSettingsUpdate']
+export type LlmTestRead = components['schemas']['LlmTestRead']
 
 export class ApiError extends Error {
   readonly status: number
@@ -240,6 +243,29 @@ export function fetchDashboard(
 ): Promise<DashboardRead> {
   const query = vacancyId ? `?vacancy_id=${encodeURIComponent(vacancyId)}` : ''
   return apiFetch(`/dashboard${query}`, { token })
+}
+
+export function fetchLlmSettings(token: string): Promise<LlmSettingsRead> {
+  return apiFetch('/settings/llm', { token })
+}
+
+export function saveLlmSettings(
+  payload: LlmSettingsUpdate,
+  token: string,
+): Promise<LlmSettingsRead> {
+  return apiFetch('/settings/llm', {
+    method: 'PUT',
+    token,
+    body: JSON.stringify(payload),
+  })
+}
+
+export function testLlmSettings(token: string): Promise<LlmTestRead> {
+  return apiFetch('/settings/llm/test', { method: 'POST', token })
+}
+
+export function deleteLlmSettings(token: string): Promise<void> {
+  return apiFetch('/settings/llm', { method: 'DELETE', token })
 }
 
 export function listPlans(token: string): Promise<PlanSummary[]> {

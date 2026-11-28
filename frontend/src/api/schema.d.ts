@@ -594,6 +594,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/settings/llm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Llm Settings
+         * @description Возвращает настройки без API-ключа.
+         */
+        get: operations["read_llm_settings_settings_llm_get"];
+        /**
+         * Save Llm Settings
+         * @description Сохраняет провайдер, модель и зашифрованный ключ.
+         */
+        put: operations["save_llm_settings_settings_llm_put"];
+        post?: never;
+        /**
+         * Delete Llm Settings
+         * @description Удаляет ключ и настройки пользователя.
+         */
+        delete: operations["delete_llm_settings_settings_llm_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/llm/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test Llm Settings
+         * @description Проверяет сохранённый ключ минимальным запросом.
+         */
+        post: operations["test_llm_settings_settings_llm_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1587,6 +1635,55 @@ export interface components {
             } | null;
             /** Answered At */
             answered_at?: string | null;
+        };
+        /**
+         * LlmSettingsRead
+         * @description Безопасное представление настроек: без API-ключа.
+         */
+        LlmSettingsRead: {
+            /**
+             * Configured
+             * @default false
+             */
+            configured: boolean;
+            /** Provider */
+            provider?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Base Url */
+            base_url?: string | null;
+            /** Structured Mode */
+            structured_mode?: string | null;
+            /** Key Hint */
+            key_hint?: string | null;
+            /** Last Validated At */
+            last_validated_at?: string | null;
+            /** Last Error */
+            last_error?: string | null;
+        };
+        /**
+         * LlmSettingsUpdate
+         * @description Обновление настроек; api_key необязателен при повторном сохранении.
+         */
+        LlmSettingsUpdate: {
+            /** Provider */
+            provider: string;
+            /** Model */
+            model?: string | null;
+            /** Api Key */
+            api_key?: string | null;
+        };
+        /**
+         * LlmTestRead
+         * @description Результат проверки ключа.
+         */
+        LlmTestRead: {
+            /** Ok */
+            ok: boolean;
+            /** Latency Ms */
+            latency_ms?: number | null;
+            /** Error */
+            error?: string | null;
         };
         /**
          * LoginRequest
@@ -3430,6 +3527,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_llm_settings_settings_llm_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmSettingsRead"];
+                };
+            };
+        };
+    };
+    save_llm_settings_settings_llm_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LlmSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmSettingsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_llm_settings_settings_llm_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    test_llm_settings_settings_llm_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LlmTestRead"];
                 };
             };
         };

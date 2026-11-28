@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router'
 
-import { ApiError, fetchMe } from '@/api/client'
+import { ApiError, fetchLlmSettings, fetchMe } from '@/api/client'
 import DashboardPage from '@/pages/DashboardPage'
 import InterviewPage from '@/pages/InterviewPage'
 import LoginPage from '@/pages/LoginPage'
@@ -15,10 +15,12 @@ import ProfileResumesPage from '@/pages/ProfileResumesPage'
 import ProfileSkillsPage from '@/pages/ProfileSkillsPage'
 import ProfileTestsPage from '@/pages/ProfileTestsPage'
 import ReportPage from '@/pages/ReportPage'
+import SettingsPage from '@/pages/SettingsPage'
 import VacanciesPage from '@/pages/VacanciesPage'
 import VacancyPage from '@/pages/VacancyPage'
 import VacancyUploadPage from '@/pages/VacancyUploadPage'
 import { clearTokens, getAccessToken, subscribeAuth } from '@/lib/tokens'
+import { useAuthToken } from '@/lib/useAuthToken'
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
   return isActive
@@ -46,11 +48,15 @@ function App() {
           <NavLink to="/profile" className={navLinkClass}>
             Профиль
           </NavLink>
+          <NavLink to="/settings" className={navLinkClass}>
+            Настройки
+          </NavLink>
           <div className="ml-auto">
             <UserBadge />
           </div>
         </nav>
       </header>
+      <LlmStatusBanner />
       <main className="mx-auto max-w-5xl px-4 py-10">
         <Routes>
           <Route path="/" element={<DashboardPage />} />
@@ -68,9 +74,40 @@ function App() {
             <Route path="skills" element={<ProfileSkillsPage />} />
             <Route path="tests" element={<ProfileTestsPage />} />
           </Route>
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
+    </div>
+  )
+}
+
+function LlmStatusBanner() {
+  const { token } = useAuthToken()
+  const settingsQuery = useQuery({
+    queryKey: ['llm-settings', token],
+    queryFn: () => fetchLlmSettings(token as string),
+    enabled: token !== null,
+    retry: false,
+  })
+
+  if (
+    token === null ||
+    settingsQuery.isPending ||
+    settingsQuery.isError ||
+    settingsQuery.data?.configured !== false
+  ) {
+    return null
+  }
+
+  return (
+    <div className="border-b bg-muted/40">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-4 py-2 text-sm">
+        <span>LLM не настроен: генерация вопросов и анализ документов недоступны.</span>
+        <Link to="/settings" className="font-medium underline underline-offset-4">
+          Настроить
+        </Link>
+      </div>
     </div>
   )
 }
