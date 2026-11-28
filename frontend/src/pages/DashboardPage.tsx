@@ -6,7 +6,6 @@ import {
   ApiError,
   fetchDashboard,
   fetchMe,
-  listVacancies,
   type DashboardRead,
 } from '@/api/client'
 import { Badge } from '@/components/ui/badge'
@@ -20,13 +19,12 @@ import {
 } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { errorMessage } from '@/lib/errors'
-import { bandLabel, formatDate, percent } from '@/lib/labels'
+import { formatDate } from '@/lib/labels'
 import { clearTokens, getAccessToken } from '@/lib/tokens'
 
 export default function DashboardPage() {
   const navigate = useNavigate()
   const [token, setToken] = useState<string | null>(() => getAccessToken())
-  const [vacancyId, setVacancyId] = useState<string | null>(null)
 
   const meQuery = useQuery({
     queryKey: ['me', token],
@@ -35,28 +33,9 @@ export default function DashboardPage() {
     retry: false,
   })
 
-  const vacanciesQuery = useQuery({
-    queryKey: ['vacancies', token],
-    queryFn: () => listVacancies(token as string),
-    enabled: token !== null,
-    retry: false,
-  })
-
-  useEffect(() => {
-    const vacancies = vacanciesQuery.data
-    if (!vacancies || vacancies.length === 0) {
-      setVacancyId(null)
-      return
-    }
-    if (vacancyId && vacancies.some((item) => item.id === vacancyId)) {
-      return
-    }
-    setVacancyId(vacancies[0].id)
-  }, [vacanciesQuery.data, vacancyId])
-
   const dashboardQuery = useQuery<DashboardRead>({
-    queryKey: ['dashboard', vacancyId, token],
-    queryFn: () => fetchDashboard(token as string, vacancyId),
+    queryKey: ['dashboard', token],
+    queryFn: () => fetchDashboard(token as string),
     enabled: token !== null,
     retry: false,
   })
@@ -114,7 +93,6 @@ export default function DashboardPage() {
   }
 
   const data = dashboardQuery.data
-  const vacancies = vacanciesQuery.data ?? []
   const hasProfile = data.profile.topics_count > 0
   const hasVacancy = data.vacancy !== null
   const lastInterview = data.last_interview
@@ -127,8 +105,8 @@ export default function DashboardPage() {
           <CardDescription>
             {hasProfile
               ? hasVacancy
-                ? 'Смотрите готовность к вакансии, обязательные пробелы, последний результат и следующий шаг.'
-                : 'Профиль готов. Загрузите вакансию — покажем готовность, разрывы и что подтянуть.'
+                ? 'Смотрите последний результат, план подготовки и следующий шаг.'
+                : 'Профиль готов. Загрузите вакансию — покажем разрывы и что подтянуть.'
               : 'AgentHR помогает подготовиться к техническому интервью по конкретной вакансии. Начните с резюме: построим профиль знаний, покажем пробелы и соберём план.'}
           </CardDescription>
         </CardHeader>
@@ -244,25 +222,6 @@ export default function DashboardPage() {
           hint={`Тестов: ${data.activity.tests_completed}`}
         />
       </div>
-
-      {data.vacancy ? (
-        <ReadinessCard data={data} vacancies={vacancies} onSelect={setVacancyId} />
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>Готовность к вакансии</CardTitle>
-            <CardDescription>
-              Загрузите вакансию — сравним требования с профилем и покажем, где
-              не хватает уровня.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Link to="/vacancies/new" className={buttonVariants()}>
-              Загрузить вакансию
-            </Link>
-          </CardContent>
-        </Card>
-      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
@@ -437,151 +396,6 @@ function StatCard({
         <span className="text-3xl font-medium">{value}</span>
         <span className="text-sm font-medium">{label}</span>
         <span className="text-xs text-muted-foreground">{hint}</span>
-      </CardContent>
-    </Card>
-  )
-}
-
-function ReadinessCard({
-  data,
-  vacancies,
-  onSelect,
-}: {
-  data: DashboardRead
-  vacancies: { id: string; title?: string | null; company?: string | null }[]
-  onSelect: (id: string) => void
-}) {
-  const vacancy = data.vacancy
-  if (!vacancy) {
-    return null
-  }
-  const potential = Math.round(vacancy.readiness * 100)
-  const verified =
-    vacancy.verified_readiness === null || vacancy.verified_readiness === undefined
-      ? null
-      : Math.round(vacancy.verified_readiness * 100)
-  const evidence = Math.round(vacancy.evidence_coverage * 100)
-  const criticalValue = vacancy.critical_verified ?? vacancy.critical_readiness
-  const critical =
-    typeof criticalValue === 'number' ? Math.round(criticalValue * 100) : null
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Готовность к вакансии</CardTitle>
-        <CardDescription>
-          {vacancy.title ?? 'Без названия'}
-          {vacancy.company ? ` · ${vacancy.company}` : ''}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {vacancies.length > 1 ? (
-          <div className="flex flex-wrap gap-2">
-            {vacancies.map((item) => (
-              <Button
-                key={item.id}
-                size="sm"
-                variant={item.id === vacancy.id ? 'default' : 'outline'}
-                onClick={() => onSelect(item.id)}
-              >
-                {item.title ?? 'Без названия'}
-              </Button>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-3">
-          <Badge variant={vacancy.band === 'ready' ? 'default' : 'secondary'}>
-            {bandLabel(vacancy.band)}
-          </Badge>
-          <span className="text-sm text-muted-foreground">{vacancy.band_reason}</span>
-        </div>
-
-        <div className="grid gap-6 sm:grid-cols-4">
-          <div className="flex flex-col gap-1">
-            <span className="text-4xl font-medium">
-              {verified === null ? '—' : `${verified}%`}
-            </span>
-            <span className="text-sm text-muted-foreground">подтверждено</span>
-            {verified !== null ? <Progress value={verified} /> : null}
-          </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-4xl font-medium">{potential}%</span>
-            <span className="text-sm text-muted-foreground">потенциал</span>
-            <Progress value={potential} />
-          </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-4xl font-medium">{evidence}%</span>
-            <span className="text-sm text-muted-foreground">доказательства</span>
-            <Progress value={evidence} />
-          </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-4xl font-medium">
-              {critical === null ? '—' : `${critical}%`}
-            </span>
-            <span className="text-sm text-muted-foreground">критические</span>
-            {critical !== null ? <Progress value={critical} /> : null}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
-          <span>
-            {vacancy.satisfied_count} из {vacancy.requirements_count} требований закрыто
-          </span>
-          <span>·</span>
-          <span>{vacancy.critical_gap_count} обязательных с разрывом</span>
-          <span>·</span>
-          <span>средний разрыв {Math.round(vacancy.average_gap)} п.</span>
-        </div>
-
-        {vacancy.blockers.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">Что блокирует готовность</span>
-            {vacancy.blockers.slice(0, 3).map((item) => (
-              <div
-                key={item.topic_key ?? item.skill_name}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2"
-              >
-                <span className="text-sm">{item.topic_name ?? item.skill_name}</span>
-                <span className="text-xs text-muted-foreground">
-                  {item.verified_level} из {item.required_level} · не хватает {item.gap}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : null}
-
-        {vacancy.confirmation_queue.length > 0 ? (
-          <div className="flex flex-col gap-2">
-            <span className="text-sm font-medium">Что подтвердить</span>
-            {vacancy.confirmation_queue.slice(0, 3).map((item) => (
-              <div
-                key={item.topic_key ?? item.skill_name}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2"
-              >
-                <span className="text-sm">{item.topic_name ?? item.skill_name}</span>
-                <span className="text-xs text-muted-foreground">
-                  может добавить +{percent(item.potential_gain)}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to={`/vacancies/${vacancy.id}`}
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            Открыть вакансию
-          </Link>
-          <Link
-            to={`/profile/skills?vacancy=${vacancy.id}`}
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            Разрывы в профиле
-          </Link>
-        </div>
       </CardContent>
     </Card>
   )
