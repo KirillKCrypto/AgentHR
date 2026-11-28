@@ -7,6 +7,7 @@
 from app.db.base import Base
 from app.models.agent_action import AgentAction
 from app.models.interview import InterviewSession, InterviewTurn
+from app.models.llm_settings import UserLLMSettings
 from app.models.ontology_review import OntologyReviewAction
 from app.models.plan import LearningPlan, PlanItem
 from app.models.question import Question
@@ -34,6 +35,7 @@ __all__ = [
     "TopicPrerequisite",
     "TopicTestResult",
     "User",
+    "UserLLMSettings",
     "UserSkillState",
     "Vacancy",
     "VacancySkill",

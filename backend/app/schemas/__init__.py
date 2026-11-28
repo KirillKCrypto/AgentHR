@@ -26,6 +26,7 @@ from app.schemas.auth import (
     TokenResponse,
     UserRead,
 )
+from app.schemas.llm_settings import LlmSettingsRead, LlmSettingsUpdate, LlmTestRead
 
 __all__ = [
     "AnalysisRequest",
@@ -34,6 +35,9 @@ __all__ = [
     "GapBlockerRead",
     "GapConfirmationRead",
     "GapItemRead",
+    "LlmSettingsRead",
+    "LlmSettingsUpdate",
+    "LlmTestRead",
     "LoginRequest",
     "ProfileRead",
     "ProfileTopicRead",

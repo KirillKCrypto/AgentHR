@@ -14,9 +14,9 @@ from app.core.security import decode_token
 from app.db.session import get_db
 from app.embeddings import create_embedding_provider
 from app.embeddings.base import EmbeddingProvider
-from app.llm.base import LLMProvider
-from app.llm.factory import create_llm_provider
-from app.models import User
+from app.llm.base import LLMConfigurationError, LLMProvider
+from app.models import User, UserLLMSettings
+from app.services.llm_settings import LlmSettingsError, create_user_llm_provider
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -45,9 +45,24 @@ async def get_current_user(
     return user
 
 
-async def get_llm_provider() -> AsyncGenerator[LLMProvider]:
-    """Отдаёт LLM-провайдер на время запроса и закрывает его после."""
-    provider = create_llm_provider(get_settings())
+async def get_llm_provider(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> AsyncGenerator[LLMProvider]:
+    """Провайдер из сохранённых настроек текущего пользователя."""
+    row = await db.get(UserLLMSettings, current_user.id)
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="LLM не настроен. Добавьте API-ключ в настройках.",
+        )
+    try:
+        provider = create_user_llm_provider(row, get_settings())
+    except (LlmSettingsError, LLMConfigurationError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
     try:
         yield provider
     finally:

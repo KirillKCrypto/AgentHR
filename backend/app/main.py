@@ -20,6 +20,7 @@ from app.api.routes.plans import router as plans_router
 from app.api.routes.profile import router as profile_router
 from app.api.routes.questions import router as questions_router
 from app.api.routes.resumes import router as resumes_router
+from app.api.routes.settings import router as settings_router
 from app.api.routes.transcriptions import router as transcriptions_router
 from app.api.routes.users import router as users_router
 from app.api.routes.vacancies import router as vacancies_router
@@ -62,6 +63,7 @@ app.include_router(interviews_router)
 app.include_router(transcriptions_router)
 app.include_router(questions_router)
 app.include_router(analysis_router)
+app.include_router(settings_router)
 
 
 @app.exception_handler(LLMError)

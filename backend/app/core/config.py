@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 30
+    # Мастер-ключ для шифрования пользовательских API-ключей LLM.
+    # В production задать отдельный длинный секрет в .env.
+    settings_encryption_key: str = "dev-insecure-settings-key-change-me-in-production"
     # LLM: по умолчанию mock (без сети); openai требует ключ и модель
     llm_provider: str = "mock"
     openai_api_key: str | None = None
