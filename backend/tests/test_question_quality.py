@@ -6,9 +6,11 @@ from uuid import uuid4
 from sqlalchemy import delete, select
 
 from app.db.session import async_session_factory
+from app.llm.base import StructuredResult
 from app.models import Question, Topic
 from app.services.questions import (
     add_questions,
+    ensure_question_bank,
     pick_test_questions,
     question_slots,
     question_text_is_allowed,
@@ -130,6 +132,57 @@ async def test_pick_test_questions_uses_type_slots(seeded_db: None) -> None:
                 "architectural": 2,
             }
             assert len({item.principle_key for item in picked}) == 10
+        finally:
+            await _cleanup(session, topic.id)
+
+
+class BatchProvider:
+    """Провайдер, который отвечает на весь batch одним вызовом."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def generate_structured(
+        self,
+        messages,
+        schema,
+        *,
+        schema_name: str = "result",
+        max_tokens: int | None = None,
+        temperature: float | None = None,
+    ) -> StructuredResult:
+        self.calls += 1
+        return StructuredResult(
+            data={
+                "questions": [
+                    {
+                        "slot": index,
+                        "text": f"Какой принцип проверяет ситуация номер {index}?",
+                        "competency": f"компетенция {index}",
+                        "principle_key": f"batch_principle_{index}",
+                        "expected_points": ["причина", "решение", "ограничение"],
+                    }
+                    for index in range(1, 11)
+                ]
+            }
+        )
+
+
+async def test_ensure_question_bank_uses_single_batch_call(seeded_db: None) -> None:
+    """Ленивая генерация банка укладывается в один LLM-вызов."""
+    async with async_session_factory() as session:
+        topic = _topic()
+        session.add(topic)
+        await session.commit()
+        try:
+            provider = BatchProvider()
+            added = await ensure_question_bank(
+                session, topic, count=10, provider=provider
+            )
+            await session.commit()
+
+            assert added == 10
+            assert provider.calls == 1
         finally:
             await _cleanup(session, topic.id)
 

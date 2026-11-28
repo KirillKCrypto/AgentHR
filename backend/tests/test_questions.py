@@ -280,9 +280,16 @@ async def test_quiz_generates_missing_questions(api_user: ApiUser) -> None:
     api_user.provider.responses["interview_questions"] = {
         "questions": [
             {
-                "text": "Как устроен жизненный цикл CustomFramework?",
+                "slot": number,
+                "text": (
+                    f"Какой этап {number} жизненного цикла CustomFramework "
+                    "нужно проверить первым?"
+                ),
+                "competency": "жизненный цикл",
+                "principle_key": f"lifecycle_stage_{number}",
                 "expected_points": ["инициализация", "обновление", "завершение"],
             }
+            for number in range(1, 11)
         ]
     }
     api_user.provider.responses["quiz_options"] = {

@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.llm.base import LLMProvider
 from app.models import Question, Topic, TopicTestResult, UserSkillState
-from app.questions.generator import QUESTION_TYPES, generate_questions
+from app.questions.generator import QUESTION_TYPES, generate_question_batch
 from app.services.normalization import normalize_name
 from app.services.review import next_review
 
@@ -100,10 +100,10 @@ def clean_points(values: Any) -> list[str]:
 async def add_questions(
     session: AsyncSession,
     topic_id: uuid.UUID,
-    difficulty: int,
+    difficulty: int | None,
     questions: list[dict[str, Any]],
     *,
-    question_type: str = "theory",
+    question_type: str | None = None,
     source: str = "llm",
 ) -> int:
     """Добавляет вопросы без дублей; возвращает число новых строк."""
@@ -113,10 +113,23 @@ async def add_questions(
         text = " ".join(str(item.get("text") or "").split())
         if not question_text_is_allowed(text):
             continue
-        resolved_type = question_type if question_type in QUESTION_TYPES else "theory"
+        item_difficulty = item.get("difficulty")
+        resolved_difficulty = (
+            item_difficulty
+            if isinstance(item_difficulty, int) and 1 <= item_difficulty <= 5
+            else difficulty
+        )
+        if resolved_difficulty is None:
+            resolved_difficulty = 3
+        item_type = item.get("question_type")
+        resolved_type = (
+            item_type
+            if isinstance(item_type, str) and item_type in QUESTION_TYPES
+            else question_type or "theory"
+        )
         principle_key = str(
             item.get("principle_key")
-            or default_principle_key(f"{text}:{difficulty}:{resolved_type}")
+            or default_principle_key(f"{text}:{resolved_difficulty}:{resolved_type}")
         )[:64]
         if principle_key in seen_principles:
             continue
@@ -125,14 +138,14 @@ async def add_questions(
             pg_insert(Question)
             .values(
                 topic_id=topic_id,
-                difficulty=difficulty,
+                difficulty=resolved_difficulty,
                 question_type=resolved_type,
                 competency=str(item.get("competency") or "")[:200],
                 principle_key=principle_key,
                 text=text,
                 expected_points=clean_points(item.get("expected_points")),
                 source=source,
-                fingerprint=fingerprint(topic_id, difficulty, text),
+                fingerprint=fingerprint(topic_id, resolved_difficulty, text),
             )
             .on_conflict_do_nothing(index_elements=[Question.fingerprint])
         )
@@ -224,15 +237,15 @@ async def ensure_question_bank(
     count: int = 10,
     provider: LLMProvider | None = None,
 ) -> int:
-    """Добирает банк темы по слотам «сложность + тип» через LLM.
+    """Добирает банк темы по слотам «сложность + тип» одним LLM-вызовом.
 
-    Возвращает число добавленных вопросов. Сбой генерации не роняет тест:
-    маршрут использует то, что уже есть в банке.
+    Сбой генерации не роняет тест: маршрут использует то, что уже есть.
     """
     if provider is None:
         return 0
+
     wanted = Counter(question_slots(count))
-    added = 0
+    pending: list[tuple[int, str]] = []
     for (difficulty, question_type), required in wanted.items():
         existing = await count_by_difficulty(
             session,
@@ -240,26 +253,32 @@ async def ensure_question_bank(
             difficulty,
             question_type=question_type,
         )
-        missing = max(0, required - existing)
-        if missing == 0:
-            continue
-        for _ in range(2):
-            generated = await generate_questions(
-                provider,
-                topic,
-                difficulty,
-                missing,
-                question_type=question_type,
-            )
-            if generated:
-                added += await add_questions(
+        pending.extend([(difficulty, question_type)] * max(0, required - existing))
+    if not pending:
+        return 0
+
+    added = 0
+    for _ in range(2):
+        generated = await generate_question_batch(provider, topic, pending)
+        if not generated:
+            break
+        added += await add_questions(session, topic.id, None, generated)
+        await session.flush()
+
+        existing_counts = Counter(
+            {
+                (difficulty, question_type): await count_by_difficulty(
                     session,
                     topic.id,
                     difficulty,
-                    generated,
                     question_type=question_type,
                 )
-                break
+                for difficulty, question_type in wanted
+            }
+        )
+        pending = list((wanted - existing_counts).elements())
+        if not pending:
+            break
     return added
 
 

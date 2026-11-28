@@ -100,6 +100,55 @@ QUESTIONS_SCHEMA: dict[str, Any] = {
     },
 }
 
+BATCH_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["questions"],
+    "properties": {
+        "questions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": [
+                    "slot",
+                    "text",
+                    "competency",
+                    "principle_key",
+                    "expected_points",
+                ],
+                "properties": {
+                    "slot": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Номер слота из запроса",
+                    },
+                    "text": {
+                        "type": "string",
+                        "description": "Текст вопроса на русском, без кода и логов",
+                    },
+                    "competency": {
+                        "type": "string",
+                        "description": "Какую конкретную компетенцию проверяет вопрос",
+                    },
+                    "principle_key": {
+                        "type": "string",
+                        "description": "Короткий ключ проверяемого принципа",
+                    },
+                    "expected_points": {
+                        "type": "array",
+                        "minItems": 3,
+                        "maxItems": 6,
+                        "items": {"type": "string"},
+                    },
+                },
+            },
+        }
+    },
+}
+
 SYSTEM_PROMPT = (
     "Ты — автор банка вопросов для проверки технических компетенций.\n"
     "Создавай вопросы, которые отличают понимание от угадывания.\n"
@@ -131,31 +180,55 @@ async def generate_questions(
     focus: str | None = None,
 ) -> list[dict[str, Any]]:
     """Возвращает вопросы по теме или пустой список при сбое LLM."""
-    label = DIFFICULTY_LABELS.get(difficulty, DIFFICULTY_LABELS[3])
-    type_key = question_type if question_type in QUESTION_TYPES else "theory"
-    type_label = QUESTION_TYPE_LABELS[type_key]
+    items = await generate_question_batch(
+        provider,
+        topic,
+        [(difficulty, question_type)] * max(1, count),
+        focus=focus,
+    )
+    return items[: max(1, count)]
+
+
+async def generate_question_batch(
+    provider: LLMProvider,
+    topic: Topic,
+    slots: list[tuple[int, str]],
+    *,
+    focus: str | None = None,
+) -> list[dict[str, Any]]:
+    """Генерирует вопросы для нескольких слотов «сложность + тип» одним вызовом."""
+    if not slots:
+        return []
     aliases = ", ".join(topic.aliases or ())
     focus_line = (
         f"Сделай вопросы уточняющими: кандидат упустил пункты: {focus}\n"
         if focus
         else ""
     )
+    slot_lines = []
+    for index, (difficulty, question_type) in enumerate(slots, start=1):
+        type_key = question_type if question_type in QUESTION_TYPES else "theory"
+        label = DIFFICULTY_LABELS.get(difficulty, DIFFICULTY_LABELS[3])
+        slot_lines.append(
+            f"{index}. тип={type_key} — {QUESTION_TYPE_LABELS[type_key]}; "
+            f"сложность={difficulty}/5 — {label}"
+        )
     prompt = (
         f"Тема: {topic.name}\n"
         f"Ключ: {topic.key}\n"
         f"Категория: {topic.category or 'не указана'}\n"
         f"Описание: {topic.description or '—'}\n"
         f"Синонимы: {aliases or '—'}\n"
-        f"Тип вопроса: {type_key} — {type_label}\n"
-        f"Сложность: {difficulty}/5 — {label}\n"
         f"{focus_line}"
-        f"Составь {max(1, count)} вопрос(ов) указанного типа и уровня.\n"
-        "Все вопросы партии должны проверять разные принципы."
+        "Составь ровно по одному вопросу на каждый слот ниже.\n"
+        "Верни slot равным номеру слота. Тип и сложность бери из слота.\n"
+        "Все вопросы партии должны проверять разные принципы.\n"
+        "Слоты:\n" + "\n".join(slot_lines)
     )
     try:
         result = await provider.generate_structured(
             [ChatMessage("system", SYSTEM_PROMPT), ChatMessage("user", prompt)],
-            QUESTIONS_SCHEMA,
+            BATCH_SCHEMA,
             schema_name=SCHEMA_NAME,
         )
     except LLMError as exc:
@@ -171,5 +244,28 @@ async def generate_questions(
     raw_questions = data.get("questions")
     if not isinstance(raw_questions, list):
         return []
-    valid = [item for item in raw_questions if isinstance(item, dict)]
-    return valid[: max(1, count)]
+
+    parsed: list[dict[str, Any]] = []
+    used_slots: set[int] = set()
+    for order, item in enumerate(raw_questions, start=1):
+        if not isinstance(item, dict):
+            continue
+        slot_number = item.get("slot")
+        if not isinstance(slot_number, int) or not 1 <= slot_number <= len(slots):
+            slot_number = order
+        if slot_number in used_slots or not 1 <= slot_number <= len(slots):
+            continue
+        used_slots.add(slot_number)
+        difficulty, question_type = slots[slot_number - 1]
+        parsed.append(
+            {
+                **item,
+                "slot": slot_number,
+                "difficulty": difficulty,
+                "question_type": question_type,
+            }
+        )
+        if len(parsed) >= len(slots):
+            break
+    return parsed
+
