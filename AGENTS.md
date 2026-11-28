@@ -122,7 +122,7 @@ npm.cmd run dev                  # http://127.0.0.1:5173
 ```powershell
 # backend
 cd backend
-uv run pytest -q
+..\scripts\test.ps1 -q          # отдельная БД agenthr_test
 uv run ruff check .
 uv run alembic current
 uv run alembic check

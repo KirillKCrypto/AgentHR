@@ -1,5 +1,13 @@
 """Общие фикстуры интеграционных тестов: БД, HTTP-клиент и заглушка LLM."""
 
+import os
+
+# Тесты не должны писать в рабочую БД. CI задаёт DATABASE_URL явно.
+os.environ.setdefault(
+    "DATABASE_URL",
+    "postgresql+asyncpg://agenthr:agenthr@localhost:5433/agenthr_test",
+)
+
 from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -8,9 +16,11 @@ from uuid import uuid4
 import pytest
 from httpx2 import ASGITransport, AsyncClient
 from sqlalchemy import func, select, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.deps import get_embedder, get_llm_provider
+from app.core.config import get_settings
 from app.db.session import async_session_factory, engine
 from app.llm.base import (
     ChatMessage,
@@ -85,6 +95,16 @@ RESUME_DATA: dict[str, Any] = {
         },
     ],
 }
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Запрещает запуск тестов на рабочей БД."""
+    database = make_url(get_settings().database_url).database or ""
+    if database not in {"agenthr_test", "agenthr_ci"}:
+        raise pytest.UsageError(
+            "Тесты нельзя запускать на рабочей БД. "
+            "Используйте scripts/test.ps1 или DATABASE_URL с базой agenthr_test."
+        )
 
 
 class SchemaStubProvider:
