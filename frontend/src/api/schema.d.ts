@@ -959,58 +959,6 @@ export interface components {
             focus_topics: components["schemas"]["DashboardFocusTopicRead"][];
         };
         /**
-         * GapBlockerRead
-         * @description Обязательное требование, которое мешает готовности.
-         */
-        GapBlockerRead: {
-            /** Skill Name */
-            skill_name: string;
-            /** Topic Key */
-            topic_key?: string | null;
-            /** Topic Name */
-            topic_name?: string | null;
-            /** Required Level */
-            required_level: number;
-            /** Verified Level */
-            verified_level: number;
-            /** Gap */
-            gap: number;
-            /** Weight */
-            weight: number;
-            /**
-             * Criticality
-             * @default must_have
-             */
-            criticality: string;
-        };
-        /**
-         * GapConfirmationRead
-         * @description Навык, подтверждение которого уточнит расчёт готовности.
-         */
-        GapConfirmationRead: {
-            /** Skill Name */
-            skill_name: string;
-            /** Topic Key */
-            topic_key?: string | null;
-            /** Topic Name */
-            topic_name?: string | null;
-            /** Required Level */
-            required_level: number;
-            /** Self Level */
-            self_level: number;
-            /** Verified Level */
-            verified_level: number;
-            /**
-             * Criticality
-             * @default must_have
-             */
-            criticality: string;
-            /** Potential Gain */
-            potential_gain: number;
-            /** Reason */
-            reason: string;
-        };
-        /**
          * GapAnalysisRead
          * @description Gap-анализ вакансии относительно профиля.
          */
@@ -1142,9 +1090,15 @@ export interface components {
              * @default 0
              */
             potential_readiness: number;
-            /** Verified Readiness */
+            /**
+             * Verified Readiness
+             * @description Готовность только по подтверждённым навыкам, 0..1
+             */
             verified_readiness?: number | null;
-            /** Critical Verified */
+            /**
+             * Critical Verified
+             * @description Закрытие must_have подтверждёнными навыками, 0..1
+             */
             critical_verified?: number | null;
             /**
              * Evidence Coverage
@@ -1154,6 +1108,7 @@ export interface components {
             evidence_coverage: number;
             /**
              * Band
+             * @description ready | almost | needs_confirmation | not_ready
              * @default not_ready
              */
             band: string;
@@ -1172,6 +1127,61 @@ export interface components {
              * @default []
              */
             confirmation_queue: components["schemas"]["GapConfirmationRead"][];
+        };
+        /**
+         * GapBlockerRead
+         * @description Обязательное требование, которое мешает готовности.
+         */
+        GapBlockerRead: {
+            /** Skill Name */
+            skill_name: string;
+            /** Topic Key */
+            topic_key?: string | null;
+            /** Topic Name */
+            topic_name?: string | null;
+            /** Required Level */
+            required_level: number;
+            /** Verified Level */
+            verified_level: number;
+            /** Gap */
+            gap: number;
+            /** Weight */
+            weight: number;
+            /**
+             * Criticality
+             * @default must_have
+             */
+            criticality: string;
+        };
+        /**
+         * GapConfirmationRead
+         * @description Навык, подтверждение которого уточнит расчёт готовности.
+         */
+        GapConfirmationRead: {
+            /** Skill Name */
+            skill_name: string;
+            /** Topic Key */
+            topic_key?: string | null;
+            /** Topic Name */
+            topic_name?: string | null;
+            /** Required Level */
+            required_level: number;
+            /** Self Level */
+            self_level: number;
+            /** Verified Level */
+            verified_level: number;
+            /**
+             * Criticality
+             * @default must_have
+             */
+            criticality: string;
+            /**
+             * Potential Gain
+             * @description Прирост verified readiness, 0..1
+             */
+            potential_gain: number;
+            /** Reason */
+            reason: string;
         };
         /**
          * GapItemRead
@@ -1215,31 +1225,37 @@ export interface components {
             covered_by_alternative: boolean;
             /**
              * Self Level
+             * @description Уровень из резюме или ручной оценки
              * @default 0
              */
             self_level: number;
             /**
              * Verified Level
+             * @description Уровень, подтверждённый тестом или интервью
              * @default 0
              */
             verified_level: number;
             /**
              * Verified Gap
+             * @description Разрыв по подтверждённому уровню
              * @default 0
              */
             verified_gap: number;
             /**
              * Verified Satisfied
+             * @description Навык закрыт подтверждённым уровнем
              * @default false
              */
             verified_satisfied: boolean;
             /**
              * Status
+             * @description confirmed | partial | self_only | unverified
              * @default unverified
              */
             status: string;
             /**
              * Evidence Type
+             * @description test | interview | resume | manual | none
              * @default none
              */
             evidence_type: string;
@@ -1878,6 +1894,16 @@ export interface components {
             topic_id: string;
             /** Difficulty */
             difficulty: number;
+            /**
+             * Question Type
+             * @default theory
+             */
+            question_type: string;
+            /**
+             * Competency
+             * @default
+             */
+            competency: string;
             /** Text */
             text: string;
             /**
@@ -1923,6 +1949,11 @@ export interface components {
             id: string;
             /** Difficulty */
             difficulty: number;
+            /**
+             * Question Type
+             * @default theory
+             */
+            question_type: string;
             /** Text */
             text: string;
             /** Options */
@@ -1972,6 +2003,16 @@ export interface components {
             text: string;
             /** Difficulty */
             difficulty: number;
+            /**
+             * Question Type
+             * @default theory
+             */
+            question_type: string;
+            /**
+             * Competency
+             * @default
+             */
+            competency: string;
             /** Options */
             options: string[];
             /** Selected Option */

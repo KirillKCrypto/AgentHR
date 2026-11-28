@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { errorMessage } from '@/lib/errors'
+import { questionTypeLabel } from '@/lib/labels'
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D']
 
@@ -149,11 +150,14 @@ export function TopicTest({
             <li key={item.question_id} className="flex flex-col gap-1">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <span>{item.text}</span>
-                {item.is_correct ? (
-                  <Badge>верно</Badge>
-                ) : (
-                  <Badge variant="destructive">ошибка</Badge>
-                )}
+                <div className="flex shrink-0 gap-2">
+                  <Badge variant="outline">{questionTypeLabel(item.question_type)}</Badge>
+                  {item.is_correct ? (
+                    <Badge>верно</Badge>
+                  ) : (
+                    <Badge variant="destructive">ошибка</Badge>
+                  )}
+                </div>
               </div>
               <span className="text-xs text-muted-foreground">
                 Ваш ответ: {OPTION_LABELS[item.selected_option]}) {item.options[item.selected_option]}
@@ -165,7 +169,9 @@ export function TopicTest({
                 </span>
               ) : null}
               {item.explanation ? (
-                <span className="text-xs text-muted-foreground">{item.explanation}</span>
+                <span className="whitespace-pre-line text-xs text-muted-foreground">
+                  {item.explanation}
+                </span>
               ) : null}
             </li>
           ))}
@@ -202,6 +208,7 @@ export function TopicTest({
                 <span className="text-sm font-medium">
                   {index + 1}. {question.text}
                 </span>
+                <Badge variant="outline">{questionTypeLabel(question.question_type)}</Badge>
                 <Badge variant="outline">сложность {question.difficulty}/5</Badge>
               </div>
               <div className="flex flex-col gap-1">

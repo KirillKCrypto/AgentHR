@@ -40,12 +40,24 @@ const SKILL_STATUS_LABELS: Record<string, string> = {
   not_tested: 'не пройден',
 }
 
+const QUESTION_TYPE_LABELS: Record<string, string> = {
+  theory: 'теория',
+  scenario: 'ситуация',
+  analytical: 'анализ',
+  diagnostic: 'диагностика',
+  architectural: 'архитектура',
+}
+
 export function bandLabel(band: string): string {
   return BAND_LABELS[band] ?? band
 }
 
 export function skillStatusLabel(status: string): string {
   return SKILL_STATUS_LABELS[status] ?? status
+}
+
+export function questionTypeLabel(questionType: string): string {
+  return QUESTION_TYPE_LABELS[questionType] ?? questionType
 }
 
 export function percent(value: number | null | undefined): string {
