@@ -123,27 +123,6 @@ export default function ProfileOverviewPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Разделы профиля</CardTitle>
-          <CardDescription>Быстрый переход к нужному разделу.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Link to="/profile/resumes" className={buttonVariants({ variant: 'outline' })}>
-            Резюме
-          </Link>
-          <Link to="/profile/skills" className={buttonVariants({ variant: 'outline' })}>
-            Навыки и разрывы
-          </Link>
-          <Link to="/profile/tests" className={buttonVariants({ variant: 'outline' })}>
-            Тесты по темам
-          </Link>
-          <Link to="/plans" className={buttonVariants()}>
-            Все планы
-          </Link>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
           <CardTitle>Активные планы</CardTitle>
           <CardDescription>
             Общий план и планы под конкретные вакансии.

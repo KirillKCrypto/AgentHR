@@ -16,6 +16,58 @@ import { errorMessage } from '@/lib/errors'
 import { questionTypeLabel } from '@/lib/labels'
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D']
+const DRAFT_TTL_MS = 4 * 60 * 60 * 1000
+
+interface QuizDraft {
+  quiz: QuizRead
+  answers: Record<string, number>
+  savedAt: number
+}
+
+function draftKey(topicKey: string): string {
+  return `agenthr.quiz.draft:${encodeURIComponent(topicKey)}`
+}
+
+function loadDraft(topicKey: string): QuizDraft | null {
+  try {
+    const raw = window.localStorage.getItem(draftKey(topicKey))
+    if (!raw) {
+      return null
+    }
+    const parsed = JSON.parse(raw) as QuizDraft
+    if (
+      !parsed ||
+      typeof parsed.savedAt !== 'number' ||
+      Date.now() - parsed.savedAt > DRAFT_TTL_MS ||
+      !parsed.quiz ||
+      !Array.isArray(parsed.quiz.questions) ||
+      parsed.quiz.questions.length === 0
+    ) {
+      window.localStorage.removeItem(draftKey(topicKey))
+      return null
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function saveDraft(topicKey: string, quiz: QuizRead, answers: Record<string, number>): void {
+  try {
+    const draft: QuizDraft = { quiz, answers, savedAt: Date.now() }
+    window.localStorage.setItem(draftKey(topicKey), JSON.stringify(draft))
+  } catch {
+    // localStorage может быть недоступен — тест продолжит работать без сохранения.
+  }
+}
+
+function clearDraft(topicKey: string): void {
+  try {
+    window.localStorage.removeItem(draftKey(topicKey))
+  } catch {
+    // ignore
+  }
+}
 
 /** Единоразовый тест по теме: 10 вопросов, варианты ответа и разбор. */
 export function TopicTest({
@@ -28,12 +80,24 @@ export function TopicTest({
   onUnauthorized?: () => void
 }) {
   const queryClient = useQueryClient()
-  const [quiz, setQuiz] = useState<QuizRead | null>(null)
-  const [answers, setAnswers] = useState<Record<string, number>>({})
+  const [quiz, setQuiz] = useState<QuizRead | null>(
+    () => loadDraft(topicKey)?.quiz ?? null,
+  )
+  const [answers, setAnswers] = useState<Record<string, number>>(
+    () => loadDraft(topicKey)?.answers ?? {},
+  )
   const [result, setResult] = useState<QuizResultRead | null>(null)
   const [attempting, setAttempting] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (quiz === null) {
+      clearDraft(topicKey)
+      return
+    }
+    saveDraft(topicKey, quiz, answers)
+  }, [quiz, answers, topicKey])
 
   const savedQuery = useQuery<QuizResultRead, ApiError>({
     queryKey: ['quiz-result', topicKey, token],
@@ -47,13 +111,16 @@ export function TopicTest({
     }
   }, [savedQuery.error, onUnauthorized])
 
-  const effectiveResult = result ?? (attempting ? null : savedQuery.data ?? null)
+  const effectiveResult =
+    quiz === null ? result ?? (attempting ? null : savedQuery.data ?? null) : null
 
   async function start() {
     setBusy(true)
     setAttempting(true)
     setError(null)
+    setQuiz(null)
     setAnswers({})
+    clearDraft(topicKey)
     try {
       setQuiz(await fetchQuiz(topicKey, token, 10))
     } catch (value) {
@@ -76,6 +143,8 @@ export function TopicTest({
   function retry() {
     setResult(null)
     setQuiz(null)
+    setAnswers({})
+    clearDraft(topicKey)
     setAttempting(true)
     void start()
   }
