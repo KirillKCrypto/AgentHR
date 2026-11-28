@@ -6,7 +6,12 @@ from typing import Any
 import pytest
 
 from app.llm.base import StructuredResult
-from app.questions.quiz import QuizError, ensure_quiz_options, options_are_balanced
+from app.questions.quiz import (
+    QuizError,
+    ensure_quiz_options,
+    explanation_is_usable,
+    options_are_balanced,
+)
 
 
 class SequenceProvider:
@@ -51,7 +56,11 @@ def _item(options: list[str], correct: int) -> dict[str, Any]:
         "number": 1,
         "options": options,
         "correct_index": correct,
-        "explanation": "Пояснение",
+        "explanation": (
+            "Почему верно: ответ A описывает корректный принцип. "
+            "Почему остальные неверны: B, C и D содержат неверные допущения. "
+            "Принцип: проверяется понимание причинно-следственной связи."
+        ),
     }
 
 
@@ -75,6 +84,27 @@ def test_options_are_balanced_accepts_equal_length() -> None:
         "Выполняет виртуальная машина",
     ]
     assert options_are_balanced(options, 0) is True
+
+
+def test_options_are_balanced_rejects_hint_markers() -> None:
+    """Подсказки в вариантах недопустимы."""
+    options = [
+        "Всегда использует интерпретатор",
+        "Компилирует в байткод",
+        "Работает через JIT",
+        "Выполняет виртуальная машина",
+    ]
+    assert options_are_balanced(options, 0) is False
+
+
+def test_explanation_requires_three_parts() -> None:
+    """Короткое объяснение не принимается."""
+    assert explanation_is_usable("Коротко") is False
+    assert explanation_is_usable(
+        "Почему верно: A соответствует принципу. "
+        "Почему остальные неверны: B, C и D искажают порядок. "
+        "Принцип: интерпретатор выполняет байткод."
+    ) is True
 
 
 async def test_ensure_quiz_options_retries_biased_generation() -> None:

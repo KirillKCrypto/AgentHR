@@ -1,7 +1,9 @@
 """Банк вопросов: добавление, выборка и счётчики."""
 
 import hashlib
+import re
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -13,9 +15,31 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.llm.base import LLMProvider
 from app.models import Question, Topic, TopicTestResult, UserSkillState
-from app.questions.generator import generate_questions
+from app.questions.generator import QUESTION_TYPES, generate_questions
 from app.services.normalization import normalize_name
 from app.services.review import next_review
+
+BASE_TYPE_DIFFICULTY = {
+    "theory": 1,
+    "scenario": 2,
+    "analytical": 3,
+    "diagnostic": 4,
+    "architectural": 5,
+}
+
+FORBIDDEN_QUESTION_PATTERNS = (
+    re.compile(r"^\s*что такое\b", re.IGNORECASE),
+    re.compile(r"^\s*для чего используется\b", re.IGNORECASE),
+    re.compile(r"^\s*дайте определение\b", re.IGNORECASE),
+    re.compile(r"^\s*определите понятие\b", re.IGNORECASE),
+)
+PRACTICAL_ARTIFACT_MARKERS = (
+    "```",
+    "traceback (most recent call last)",
+    "stack trace",
+    "exception in thread",
+    "segmentation fault",
+)
 
 
 @dataclass(frozen=True)
@@ -25,9 +49,39 @@ class QuestionItem:
     id: uuid.UUID
     topic_id: uuid.UUID
     difficulty: int
+    question_type: str
+    competency: str
+    principle_key: str | None
     text: str
     expected_points: tuple[str, ...]
     source: str
+
+
+def question_slots(count: int) -> list[tuple[int, str]]:
+    """Сбалансированный набор «сложность + тип» для теста."""
+    total = max(1, count)
+    slots: list[tuple[int, str]] = []
+    for index in range(total):
+        question_type = QUESTION_TYPES[index % len(QUESTION_TYPES)]
+        stage = index // len(QUESTION_TYPES)
+        difficulty = ((BASE_TYPE_DIFFICULTY[question_type] - 1 + stage) % 5) + 1
+        slots.append((difficulty, question_type))
+    return slots
+
+
+def question_text_is_allowed(text: str) -> bool:
+    """Отсеивает шаблонные вопросы и практические артефакты."""
+    lowered = text.strip().lower()
+    if len(lowered) < 10:
+        return False
+    if any(pattern.search(lowered) for pattern in FORBIDDEN_QUESTION_PATTERNS):
+        return False
+    return not any(marker in lowered for marker in PRACTICAL_ARTIFACT_MARKERS)
+
+
+def default_principle_key(text: str) -> str:
+    """Резервный ключ принципа, если модель его не вернула."""
+    return hashlib.sha256(normalize_name(text).encode("utf-8")).hexdigest()[:32]
 
 
 def fingerprint(topic_id: uuid.UUID, difficulty: int, text: str) -> str:
@@ -49,19 +103,32 @@ async def add_questions(
     difficulty: int,
     questions: list[dict[str, Any]],
     *,
+    question_type: str = "theory",
     source: str = "llm",
 ) -> int:
     """Добавляет вопросы без дублей; возвращает число новых строк."""
     inserted = 0
+    seen_principles: set[str] = set()
     for item in questions:
         text = " ".join(str(item.get("text") or "").split())
-        if len(text) < 10:
+        if not question_text_is_allowed(text):
             continue
+        resolved_type = question_type if question_type in QUESTION_TYPES else "theory"
+        principle_key = str(
+            item.get("principle_key")
+            or default_principle_key(f"{text}:{difficulty}:{resolved_type}")
+        )[:64]
+        if principle_key in seen_principles:
+            continue
+        seen_principles.add(principle_key)
         statement = (
             pg_insert(Question)
             .values(
                 topic_id=topic_id,
                 difficulty=difficulty,
+                question_type=resolved_type,
+                competency=str(item.get("competency") or "")[:200],
+                principle_key=principle_key,
                 text=text,
                 expected_points=clean_points(item.get("expected_points")),
                 source=source,
@@ -78,15 +145,17 @@ async def count_by_difficulty(
     session: AsyncSession,
     topic_id: uuid.UUID,
     difficulty: int,
+    *,
+    question_type: str | None = None,
 ) -> int:
-    """Сколько вопросов уже есть по теме и сложности."""
-    return (
-        await session.scalar(
-            select(func.count())
-            .select_from(Question)
-            .where(Question.topic_id == topic_id, Question.difficulty == difficulty)
-        )
-    ) or 0
+    """Сколько вопросов уже есть по теме, сложности и типу."""
+    statement = select(func.count()).select_from(Question).where(
+        Question.topic_id == topic_id,
+        Question.difficulty == difficulty,
+    )
+    if question_type is not None:
+        statement = statement.where(Question.question_type == question_type)
+    return (await session.scalar(statement)) or 0
 
 
 async def count_by_topic(
@@ -111,15 +180,24 @@ async def pick_questions(
     topic_id: uuid.UUID,
     *,
     difficulty: int | None = None,
+    question_type: str | None = None,
     limit: int = 5,
     exclude_ids: set[uuid.UUID] | None = None,
+    exclude_principles: set[str] | None = None,
 ) -> tuple[QuestionItem, ...]:
-    """Случайная выборка вопросов по теме; при малом пуле хватает ORDER BY random()."""
+    """Случайная выборка вопросов по теме, сложности и типу."""
     statement = select(Question).where(Question.topic_id == topic_id)
     if difficulty is not None:
         statement = statement.where(Question.difficulty == difficulty)
+    if question_type is not None:
+        statement = statement.where(Question.question_type == question_type)
     if exclude_ids:
         statement = statement.where(Question.id.not_in(exclude_ids))
+    if exclude_principles:
+        statement = statement.where(
+            Question.principle_key.is_(None)
+            | Question.principle_key.not_in(exclude_principles)
+        )
     rows = (
         await session.scalars(statement.order_by(func.random()).limit(max(1, limit)))
     ).all()
@@ -128,6 +206,9 @@ async def pick_questions(
             id=row.id,
             topic_id=row.topic_id,
             difficulty=row.difficulty,
+            question_type=row.question_type,
+            competency=row.competency,
+            principle_key=row.principle_key,
             text=row.text,
             expected_points=tuple(row.expected_points or ()),
             source=row.source,
@@ -143,25 +224,41 @@ async def ensure_question_bank(
     count: int = 10,
     provider: LLMProvider | None = None,
 ) -> int:
-    """Добирает банк темы до нужного числа вопросов через LLM.
+    """Добирает банк темы по слотам «сложность + тип» через LLM.
 
     Возвращает число добавленных вопросов. Сбой генерации не роняет тест:
     маршрут использует то, что уже есть в банке.
     """
     if provider is None:
         return 0
-    base, remainder = divmod(max(1, count), 5)
+    wanted = Counter(question_slots(count))
     added = 0
-    for difficulty in range(1, 6):
-        wanted = base + (1 if difficulty <= remainder else 0)
-        existing = await count_by_difficulty(session, topic.id, difficulty)
-        missing = max(0, wanted - existing)
+    for (difficulty, question_type), required in wanted.items():
+        existing = await count_by_difficulty(
+            session,
+            topic.id,
+            difficulty,
+            question_type=question_type,
+        )
+        missing = max(0, required - existing)
         if missing == 0:
             continue
         for _ in range(2):
-            generated = await generate_questions(provider, topic, difficulty, missing)
+            generated = await generate_questions(
+                provider,
+                topic,
+                difficulty,
+                missing,
+                question_type=question_type,
+            )
             if generated:
-                added += await add_questions(session, topic.id, difficulty, generated)
+                added += await add_questions(
+                    session,
+                    topic.id,
+                    difficulty,
+                    generated,
+                    question_type=question_type,
+                )
                 break
     return added
 
@@ -172,35 +269,53 @@ async def pick_test_questions(
     *,
     count: int = 10,
 ) -> tuple[QuestionItem, ...]:
-    """Собирает тест из вопросов разной сложности.
+    """Собирает тест по слотам «сложность + тип» без повторов принципа.
 
-    По умолчанию 10 вопросов: по два с каждой сложности 1–5. Если на какой-то
-    сложности вопросов не хватает, добирает остаток из любых сложностей.
+    Для 10 вопросов каждый тип встречается дважды, а сложности 1–5
+    распределены по два. При нехватке вопросов допускается добор.
     """
     count = max(1, count)
-    base, remainder = divmod(count, 5)
     selected: list[QuestionItem] = []
-    for difficulty in range(1, 6):
-        wanted = base + (1 if difficulty <= remainder else 0)
-        if wanted <= 0:
-            continue
-        selected.extend(
-            await pick_questions(session, topic_id, difficulty=difficulty, limit=wanted)
-        )
+    selected_ids: set[uuid.UUID] = set()
+    selected_principles: set[str] = set()
 
-    if len(selected) < count:
-        exclude = {item.id for item in selected}
-        selected.extend(
-            await pick_questions(
+    for difficulty, question_type in question_slots(count):
+        if len(selected) >= count:
+            break
+        picked = await pick_questions(
+            session,
+            topic_id,
+            difficulty=difficulty,
+            question_type=question_type,
+            limit=1,
+            exclude_ids=selected_ids,
+            exclude_principles=selected_principles,
+        )
+        if not picked:
+            picked = await pick_questions(
                 session,
                 topic_id,
-                difficulty=None,
-                limit=count - len(selected),
-                exclude_ids=exclude,
+                question_type=question_type,
+                limit=1,
+                exclude_ids=selected_ids,
+                exclude_principles=selected_principles,
             )
-        )
+        if not picked:
+            picked = await pick_questions(
+                session,
+                topic_id,
+                limit=1,
+                exclude_ids=selected_ids,
+                exclude_principles=selected_principles,
+            )
+        if picked:
+            item = picked[0]
+            selected.append(item)
+            selected_ids.add(item.id)
+            if item.principle_key:
+                selected_principles.add(item.principle_key)
 
-    selected.sort(key=lambda item: (item.difficulty, item.id))
+    selected.sort(key=lambda item: (item.difficulty, item.question_type, item.id))
     return tuple(selected[:count])
 
 

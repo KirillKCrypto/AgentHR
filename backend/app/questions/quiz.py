@@ -18,12 +18,24 @@ MAX_GENERATION_ATTEMPTS = 2
 MAX_CORRECT_LENGTH_RATIO = 1.2
 MAX_OPTION_LENGTH = 160
 MIN_OPTION_LENGTH = 5
+EXPLANATION_MIN_LENGTH = 120
+EXPLANATION_MARKERS = (
+    "почему верно",
+    "почему остальные",
+    "принцип",
+)
 BAD_OPTION_MARKERS = (
     "все вышеперечисленное",
     "все перечисленное",
     "ни один из",
     "оба варианта",
     "все варианты",
+    "всегда",
+    "никогда",
+    "только",
+    "любой из",
+    "очевидно",
+    "невозможно",
 )
 
 QUIZ_SCHEMA: dict[str, Any] = {
@@ -69,7 +81,11 @@ SYSTEM_PROMPT = (
     "- Не используй слова-подсказки: «всегда», «никогда», «только», «оба варианта».\n"
     "- correct_index — индекс правильного варианта от 0 до 3.\n"
     "- Ставь правильный ответ на разные позиции, не всегда первым.\n"
-    "- explanation — 1–2 предложения, почему правильный ответ верен.\n"
+    "- explanation строго из трёх частей на отдельных строках:\n"
+    "  «Почему верно: …»\n"
+    "  «Почему остальные неверны: …»\n"
+    "  «Принцип: …»\n"
+    "- В explanation объясни, почему неверен каждый дистрактор, и назови технический принцип.\n"
     "- Верни ровно по одному элементу на каждый вопрос, number совпадает с номером."
 )
 
@@ -103,11 +119,35 @@ def options_are_balanced(options: list[str], correct: int) -> bool:
     )
 
 
+def explanation_is_usable(text: str | None) -> bool:
+    """Объяснение должно содержать три обязательные части."""
+    if not text:
+        return False
+    lowered = text.lower()
+    return len(text.strip()) >= EXPLANATION_MIN_LENGTH and all(
+        marker in lowered for marker in EXPLANATION_MARKERS
+    )
+
+
+def correct_option_has_clue(question_text: str, options: list[str], correct: int) -> bool:
+    """Правильный ответ не должен дословно повторять вопрос."""
+    if not 0 <= correct < len(options):
+        return False
+    normalized_question = " ".join(question_text.lower().split())
+    normalized_correct = " ".join(options[correct].lower().split())
+    return len(normalized_correct) >= 8 and normalized_correct in normalized_question
+
+
 def _has_balanced_options(question: Question) -> bool:
-    """Есть ли у вопроса готовые и сбалансированные варианты."""
+    """Есть ли у вопроса сбалансированные варианты и полное объяснение."""
     options = [str(option) for option in question.options or []]
     correct = question.correct_option
-    return correct is not None and options_are_balanced(options, correct)
+    return (
+        correct is not None
+        and options_are_balanced(options, correct)
+        and not correct_option_has_clue(question.text, options, correct)
+        and explanation_is_usable(question.explanation)
+    )
 
 
 async def ensure_quiz_options(
@@ -148,12 +188,17 @@ async def ensure_quiz_options(
                 still_pending.append(question)
                 continue
             options, correct = shuffle_options(options, correct)
-            if not options_are_balanced(options, correct):
+            explanation = str(item.get("explanation") or "").strip()[:2000] or None
+            if (
+                not options_are_balanced(options, correct)
+                or correct_option_has_clue(question.text, options, correct)
+                or not explanation_is_usable(explanation)
+            ):
                 still_pending.append(question)
                 continue
             question.options = options
             question.correct_option = correct
-            question.explanation = str(item.get("explanation") or "").strip()[:1000] or None
+            question.explanation = explanation
         pending = still_pending
         if not pending:
             break
@@ -191,7 +236,15 @@ async def _request_options(
         )
     for index, question in enumerate(questions, start=1):
         points = "; ".join(str(item) for item in (question.expected_points or []))
-        prompt_lines.append(f"{index}. {question.text}")
+        question_type = getattr(question, "question_type", "theory")
+        difficulty = getattr(question, "difficulty", 3)
+        competency = getattr(question, "competency", "")
+        prompt_lines.append(
+            f"{index}. [{question_type}, сложность {difficulty}/5] "
+            f"{question.text}"
+        )
+        if competency:
+            prompt_lines.append(f"   Компетенция: {competency}")
         if points:
             prompt_lines.append(f"   Эталонные пункты: {points}")
 

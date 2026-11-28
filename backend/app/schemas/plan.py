@@ -66,6 +66,8 @@ class QuestionRead(BaseModel):
     id: UUID
     topic_id: UUID
     difficulty: int
+    question_type: str = "theory"
+    competency: str = ""
     text: str
     expected_points: list[str] = []
     source: str

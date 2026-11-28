@@ -10,6 +10,7 @@ class QuizQuestionRead(BaseModel):
 
     id: UUID
     difficulty: int
+    question_type: str = "theory"
     text: str
     options: list[str]
 
@@ -52,6 +53,8 @@ class QuizResultItemRead(BaseModel):
     question_id: UUID
     text: str
     difficulty: int
+    question_type: str = "theory"
+    competency: str = ""
     options: list[str]
     selected_option: int
     correct_option: int

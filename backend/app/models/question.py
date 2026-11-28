@@ -29,6 +29,7 @@ class Question(Base):
     __tablename__ = "questions"
     __table_args__ = (
         Index("ix_questions_topic_difficulty", "topic_id", "difficulty"),
+        Index("ix_questions_topic_type", "topic_id", "question_type"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -41,6 +42,16 @@ class Question(Base):
         Uuid, ForeignKey("topics.id", ondelete="RESTRICT"), index=True
     )
     difficulty: Mapped[int] = mapped_column(Integer, default=3)
+    # theory | scenario | analytical | diagnostic | architectural
+    question_type: Mapped[str] = mapped_column(
+        String(20), default="theory", server_default=sa_text("'theory'")
+    )
+    # Что именно проверяет вопрос: короткая формулировка компетенции.
+    competency: Mapped[str] = mapped_column(
+        String(200), default="", server_default=sa_text("''")
+    )
+    # Ключ принципа: не даёт повторять одно знание в одном тесте.
+    principle_key: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     text: Mapped[str] = mapped_column(Text)
     # Эталонные пункты ответа: список строк.
     expected_points: Mapped[list[Any]] = mapped_column(

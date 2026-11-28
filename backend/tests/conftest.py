@@ -160,15 +160,22 @@ async def _seed_test_questions(session) -> None:
     if existing:
         return
     topics = (await session.scalars(select(Topic))).all()
+    question_types = ("theory", "scenario", "analytical", "diagnostic", "architectural")
     for topic in topics:
-        for difficulty in (1, 3, 5):
-            text = f"Тестовый вопрос {topic.key}, сложность {difficulty}"
+        for difficulty, question_type in enumerate(question_types, start=1):
+            text = (
+                f"Тестовый {question_type} вопрос {topic.key}, "
+                f"сложность {difficulty}"
+            )
             session.add(
                 Question(
                     topic_id=topic.id,
                     difficulty=difficulty,
+                    question_type=question_type,
+                    competency=topic.key,
+                    principle_key=f"seed:{topic.key}:{question_type}",
                     text=text,
-                    expected_points=["определение", "пример"],
+                    expected_points=["определение", "пример", "ограничение"],
                     source="test",
                     fingerprint=question_fingerprint(topic.id, difficulty, text),
                 )

@@ -88,7 +88,11 @@ async def test_full_user_journey(api_user: ApiUser) -> None:
                 "number": number,
                 "options": ["Вариант A", "Вариант B", "Вариант C", "Вариант D"],
                 "correct_index": 0,
-                "explanation": "A",
+                "explanation": (
+                    "Почему верно: ответ A описывает корректный принцип. "
+                    "Почему остальные неверны: B, C и D содержат неверные допущения. "
+                    "Принцип: проверяется понимание причинно-следственной связи."
+                ),
             }
             for number in range(1, 11)
         ]

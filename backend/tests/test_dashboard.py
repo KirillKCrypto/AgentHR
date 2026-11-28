@@ -52,7 +52,11 @@ async def test_plan_progress_uses_best_test_score(api_user: ApiUser) -> None:
                 "number": number,
                 "options": ["Вариант A", "Вариант B", "Вариант C", "Вариант D"],
                 "correct_index": 0,
-                "explanation": "A — правильный ответ",
+                "explanation": (
+                    "Почему верно: ответ A описывает корректный принцип. "
+                    "Почему остальные неверны: B, C и D содержат неверные допущения. "
+                    "Принцип: проверяется понимание причинно-следственной связи."
+                ),
             }
             for number in range(1, 11)
         ]
