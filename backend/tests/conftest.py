@@ -22,6 +22,7 @@ from app.llm.base import (
 from app.main import app
 from app.models import Question, Topic, User
 from app.ontology.seed import seed_ontology
+from app.services.questions import default_principle_key
 from app.services.questions import fingerprint as question_fingerprint
 
 PASSWORD = "correct-horse-battery-staple"
@@ -173,7 +174,7 @@ async def _seed_test_questions(session) -> None:
                     difficulty=difficulty,
                     question_type=question_type,
                     competency=topic.key,
-                    principle_key=f"seed:{topic.key}:{question_type}",
+                    principle_key=default_principle_key(f"{topic.key}:{question_type}"),
                     text=text,
                     expected_points=["определение", "пример", "ограничение"],
                     source="test",
