@@ -25,6 +25,11 @@ def _clean_database_url(value: str) -> str:
 
 def _normalize_database_url(value: str) -> str:
     """Приводит Neon/Postgres URL к asyncpg и убирает несовместимые query-параметры."""
+    if value.startswith("<") and value.endswith(">"):
+        raise ValueError(
+            "Вместо строки подключения вставлен placeholder. "
+            "Скопируйте реальный URL из Neon Console или .env.local."
+        )
     if value.startswith(("postgresql://", "postgres://")):
         parts = urlsplit(value)
         original_query = parse_qsl(parts.query)

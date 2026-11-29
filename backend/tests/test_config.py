@@ -47,3 +47,9 @@ def test_invalid_database_url_raises_clear_error() -> None:
     """Некорректная строка не доходит до SQLAlchemy."""
     with pytest.raises(ValidationError, match="Некорректный URL базы данных"):
         Settings(_env_file=None, database_url="not-a-url")
+
+
+def test_placeholder_database_url_raises_clear_error() -> None:
+    """Placeholder из документации не принимается за строку подключения."""
+    with pytest.raises(ValidationError, match="placeholder"):
+        Settings(_env_file=None, database_url="<pooled Neon URL>")
