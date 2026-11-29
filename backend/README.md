@@ -144,6 +144,18 @@ uv run python -m app.questions.seed --topics oop,algorithms --difficulties 1,3,5
 Полный прогон — около 270 вызовов LLM и 300–350 тыс. токенов; повторный запуск
 добирает только отсутствующие вопросы.
 
+Перенос банка из локальной БД в облачную:
+
+```powershell
+uv run python -m app.maintenance.import_questions --dry-run   # отчёт без записи
+uv run python -m app.maintenance.import_questions             # импорт
+```
+
+Темы сопоставляются по `topics.key`; отсутствующие создаются как provisional
+(`origin = import`). Дубликаты определяются по ключу темы, сложности и
+нормализованному тексту, поэтому повторный запуск ничего не вставляет.
+Target по умолчанию — `DATABASE_URL_UNPOOLED`.
+
 Онтология — словарь верхнего уровня, а не фильтр: для навыка без темы создаётся
 provisional-тема, запись в `topic_aliases` и кандидат в `topic_candidates` на ревью.
 Новые названия не остаются с `topic_id = NULL`; миграция `c9a1d2e3f4b5` заполняет
