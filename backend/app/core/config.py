@@ -6,15 +6,35 @@
 
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _normalize_database_url(value: str) -> str:
+    """Приводит Neon/Postgres URL к asyncpg и убирает несовместимые query-параметры."""
+    if not value.startswith(("postgresql://", "postgres://")):
+        return value
+    parts = urlsplit(value)
+    original_query = parse_qsl(parts.query)
+    query = [
+        (key, item)
+        for key, item in original_query
+        if key not in {"channel_binding", "sslmode"}
+    ]
+    if any(key in {"channel_binding", "sslmode"} for key, _ in original_query):
+        query.append(("ssl", "require"))
+    return urlunsplit(
+        ("postgresql+asyncpg", parts.netloc, parts.path, urlencode(query), parts.fragment)
+    )
 
 
 class Settings(BaseSettings):
     """Настройки backend-приложения."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(".env", "../.env.local"),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -23,6 +43,14 @@ class Settings(BaseSettings):
     environment: str = "local"
     # Локальный дефолт совпадает с infra/.env.example; переопределяется через backend/.env
     database_url: str = "postgresql+asyncpg://agenthr:agenthr@localhost:5433/agenthr"
+    # Прямое подключение для Alembic/pg_dump: Neon DATABASE_URL_UNPOOLED.
+    database_url_unpooled: str | None = None
+
+    @field_validator("database_url", "database_url_unpooled", mode="after")
+    @classmethod
+    def normalize_database_url(cls, value: str | None) -> str | None:
+        """Поддерживает connection string, скопированный из Neon."""
+        return _normalize_database_url(value) if value else value
     # JWT: локальный dev-дефолт; в продакшене обязательно переопределить через .env
     jwt_secret_key: str = "dev-insecure-secret-change-me-in-production"
     jwt_algorithm: str = "HS256"

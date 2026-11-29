@@ -33,7 +33,8 @@ services:
       - 8.8.8.8
     environment:
       # Внутри compose-сети БД доступна по имени сервиса; порт — внутренний (5432)
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}}
+      DATABASE_URL_UNPOOLED: ${DATABASE_URL_UNPOOLED:-}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-insecure-secret-change-me-in-production}
       # Мастер-ключ шифрования пользовательских API-ключей LLM
       SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:-dev-insecure-settings-key-change-me-in-production}
