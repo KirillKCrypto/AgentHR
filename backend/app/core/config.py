@@ -85,6 +85,15 @@ class Settings(BaseSettings):
             )
         return cleaned
 
+    @field_validator("stt_base_url", "stt_shared_secret", mode="before")
+    @classmethod
+    def clean_stt_value(cls, value: str | None) -> str | None:
+        """Убирает кавычки и пробелы, случайно скопированные в панели хостинга."""
+        if value is None:
+            return None
+        cleaned = str(value).strip().strip('"').strip("'").strip()
+        return cleaned or None
+
     @field_validator("database_url", "database_url_unpooled", mode="after")
     @classmethod
     def normalize_database_url(cls, value: str | None) -> str | None:

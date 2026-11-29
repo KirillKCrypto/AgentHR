@@ -1,5 +1,6 @@
 """Прокси голосового ввода в STT-сервис GigaAM."""
 
+import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from app.models import InterviewSession, InterviewTurn
 from app.schemas.interview import TranscriptionRead
 
 router = APIRouter(prefix="/transcriptions", tags=["transcriptions"])
+logger = logging.getLogger(__name__)
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 
 
@@ -70,12 +72,18 @@ async def transcribe_audio(
                 headers=headers,
             )
     except httpx2.HTTPError as exc:
+        logger.warning("STT недоступен (%s): %s", settings.stt_base_url, exc)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Сервис распознавания недоступен",
         ) from exc
 
     if response.status_code != 200:
+        logger.warning(
+            "STT вернул %s: %s",
+            response.status_code,
+            response.text[:300],
+        )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Не удалось распознать аудио",

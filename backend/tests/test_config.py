@@ -53,3 +53,15 @@ def test_placeholder_database_url_raises_clear_error() -> None:
     """Placeholder из документации не принимается за строку подключения."""
     with pytest.raises(ValidationError, match="placeholder"):
         Settings(_env_file=None, database_url="<pooled Neon URL>")
+
+
+def test_stt_values_strip_quotes_and_spaces() -> None:
+    """STT URL и секрет очищаются от кавычек и пробелов."""
+    settings = Settings(
+        _env_file=None,
+        stt_base_url=' "https://cap--agenthr-stt-web.modal.run" ',
+        stt_shared_secret=" secret-value\n",
+    )
+
+    assert settings.stt_base_url == "https://cap--agenthr-stt-web.modal.run"
+    assert settings.stt_shared_secret == "secret-value"
