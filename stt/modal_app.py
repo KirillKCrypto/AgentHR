@@ -37,7 +37,6 @@ image = (
         "git clone --depth 1 https://github.com/salute-developers/GigaAM.git /opt/GigaAM",
         "pip install -e '/opt/GigaAM[torch]'",
     )
-    .add_local_dir(Path(__file__).parent, remote_path="/app")
     .env(
         {
             "GIGAAM_MODEL": MODEL_NAME,
@@ -45,14 +44,15 @@ image = (
             "PYTHONPATH": "/app",
         }
     )
+    .add_local_dir(Path(__file__).parent, remote_path="/app")
 )
 
 # Модель скачивается один раз и переживает холодные старты.
 volume = modal.Volume.from_name("agenthr-stt-models", create_if_missing=True)
-modal_app = modal.App(APP_NAME)
+app = modal.App(APP_NAME)
 
 
-@modal_app.function(
+@app.function(
     image=image,
     cpu=2,
     memory=4096,
