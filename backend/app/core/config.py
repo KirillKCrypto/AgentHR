@@ -8,26 +8,44 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import field_validator
+from pydantic import ValidationInfo, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
+
+
+def _clean_database_url(value: str) -> str:
+    """Убирает кавычки, пробелы и случайно скопированный префикс KEY=."""
+    cleaned = value.strip().strip('"').strip("'").strip()
+    for prefix in ("DATABASE_URL_UNPOOLED=", "DATABASE_URL="):
+        if cleaned.startswith(prefix):
+            return cleaned[len(prefix) :].strip()
+    return cleaned
 
 
 def _normalize_database_url(value: str) -> str:
     """Приводит Neon/Postgres URL к asyncpg и убирает несовместимые query-параметры."""
-    if not value.startswith(("postgresql://", "postgres://")):
-        return value
-    parts = urlsplit(value)
-    original_query = parse_qsl(parts.query)
-    query = [
-        (key, item)
-        for key, item in original_query
-        if key not in {"channel_binding", "sslmode"}
-    ]
-    if any(key in {"channel_binding", "sslmode"} for key, _ in original_query):
-        query.append(("ssl", "require"))
-    return urlunsplit(
-        ("postgresql+asyncpg", parts.netloc, parts.path, urlencode(query), parts.fragment)
-    )
+    if value.startswith(("postgresql://", "postgres://")):
+        parts = urlsplit(value)
+        original_query = parse_qsl(parts.query)
+        query = [
+            (key, item)
+            for key, item in original_query
+            if key not in {"channel_binding", "sslmode"}
+        ]
+        if any(key in {"channel_binding", "sslmode"} for key, _ in original_query):
+            query.append(("ssl", "require"))
+        value = urlunsplit(
+            ("postgresql+asyncpg", parts.netloc, parts.path, urlencode(query), parts.fragment)
+        )
+    try:
+        make_url(value)
+    except ArgumentError as exc:
+        raise ValueError(
+            "Некорректный URL базы данных. Проверьте DATABASE_URL: "
+            "нужна строка вида postgresql://user:password@host/db"
+        ) from exc
+    return value
 
 
 class Settings(BaseSettings):
@@ -45,6 +63,22 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://agenthr:agenthr@localhost:5433/agenthr"
     # Прямое подключение для Alembic/pg_dump: Neon DATABASE_URL_UNPOOLED.
     database_url_unpooled: str | None = None
+
+    @field_validator("database_url", "database_url_unpooled", mode="before")
+    @classmethod
+    def clean_database_url(cls, value: str | None, info: ValidationInfo) -> str | None:
+        """Поддерживает строку, скопированную из Neon целиком или в кавычках."""
+        if value is None:
+            return None
+        cleaned = _clean_database_url(str(value))
+        if not cleaned:
+            if info.field_name == "database_url_unpooled":
+                return None
+            raise ValueError(
+                "DATABASE_URL не задан. Укажите строку подключения Neon "
+                "в переменной окружения."
+            )
+        return cleaned
 
     @field_validator("database_url", "database_url_unpooled", mode="after")
     @classmethod

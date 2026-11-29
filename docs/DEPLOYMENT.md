@@ -216,6 +216,35 @@ docker compose -f docker-compose.prod.yml up -d --build
 | `STT_TIMEOUT_SECONDS` | Render, VPS | 300 для холодных стартов |
 | `VITE_API_BASE_URL` | Pages, VPS build | адрес API для frontend |
 
+## Если деплой падает
+
+### `sqlalchemy.exc.ArgumentError: Could not parse SQLAlchemy URL`
+
+Причина: `DATABASE_URL` пустой или содержит лишние символы. Alembic не может
+разобрать строку подключения.
+
+Проверьте в Render → Environment:
+
+- значение начинается с `postgresql://` или `postgres://`;
+- нет кавычек вокруг строки;
+- нет префикса `DATABASE_URL=` внутри значения;
+- нет пробелов и переводов строк.
+
+Правильно:
+
+```text
+postgresql://user:password@host/db?sslmode=require
+```
+
+Неправильно:
+
+```text
+"DATABASE_URL=postgresql://user:password@host/db"
+```
+
+`DATABASE_URL_UNPOOLED` можно оставить пустым: приложение возьмёт основной URL.
+После исправления нажмите Manual Deploy → Deploy latest commit.
+
 ## Безопасность
 
 - `JWT_SECRET_KEY` и `SETTINGS_ENCRYPTION_KEY` должны быть длинными случайными.
