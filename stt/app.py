@@ -1,5 +1,6 @@
 """STT-сервис GigaAM: приём аудио и распознавание русской речи."""
 
+import hmac
 import json
 import logging
 import os
@@ -9,8 +10,9 @@ import subprocess
 import tempfile
 import urllib.request
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -18,6 +20,7 @@ MODEL_NAME = os.getenv("GIGAAM_MODEL", "v3_e2e_ctc")
 MODEL_CACHE = Path(os.getenv("GIGAAM_CACHE", "/models/gigaam"))
 MODEL_BASE_URL = "https://cdn.chatwm.opensmodel.sberdevices.ru/GigaAM"
 MOCK = os.getenv("GIGAAM_MOCK", "").lower() in {"1", "true", "yes"}
+STT_SHARED_SECRET = os.getenv("STT_SHARED_SECRET", "")
 MAX_BYTES = 25 * 1024 * 1024
 CHUNK_SECONDS = 20
 
@@ -90,9 +93,21 @@ def health() -> dict[str, str]:
     return {"status": status, "model": MODEL_NAME}
 
 
+def _require_token(token: str | None) -> None:
+    """Проверяет общий секрет, если он задан в окружении."""
+    if not STT_SHARED_SECRET:
+        return
+    if not token or not hmac.compare_digest(token, STT_SHARED_SECRET):
+        raise HTTPException(status_code=401, detail="Неверный токен STT")
+
+
 @app.post("/transcribe")
-async def transcribe(file: UploadFile = File(...)) -> Transcription:
+async def transcribe(
+    file: UploadFile = File(...),
+    x_stt_token: Annotated[str | None, Header(alias="X-STT-Token")] = None,
+) -> Transcription:
     """Распознаёт аудио; длинные файлы режет на короткие сегменты."""
+    _require_token(x_stt_token)
     payload = await file.read()
     if not payload:
         raise HTTPException(status_code=422, detail="Пустой файл")

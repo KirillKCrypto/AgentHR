@@ -1,0 +1,6 @@
+# Контекст сборки frontend-образа: без node_modules и локальных env.
+node_modules/
+dist/
+.env
+.env.*
+*.log

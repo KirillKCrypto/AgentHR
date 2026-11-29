@@ -101,6 +101,7 @@ M5 включает дашборд прогресса, живой прогрес
 - [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md) — онтология и оценка.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — план, экраны, тесты, риски.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — принятые решения.
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — деплой на Render, Modal, Pages и VPS.
 - [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — термины.
 - [`backend/README.md`](backend/README.md), [`frontend/README.md`](frontend/README.md),
   [`infra/README.md`](infra/README.md) — компонентные инструкции.

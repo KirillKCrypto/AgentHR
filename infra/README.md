@@ -42,8 +42,26 @@ docker compose --profile voice up -d --build
 CPU-сборку torch без CUDA. Аудио не сохраняется. Без профиля `voice` голосовой ввод
 отключён, текстовый работает.
 
-## Подключение к БД
+## Production на VPS
 
+Отдельный стек без локального PostgreSQL: БД остаётся в Neon, Caddy раздаёт
+frontend и проксирует `/api` в FastAPI.
+
+```powershell
+cd infra
+$env:DOMAIN = "agenthr.example.com"
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+- `docker-compose.prod.yml` — api + Caddy, без postgres;
+- `Caddyfile` — same-origin `/api`, TLS и SPA-fallback;
+- frontend собирается из `frontend/Dockerfile` с `VITE_API_BASE_URL=/api`;
+- миграции и сид онтологии выполняются entrypoint, флаги
+  `RUN_MIGRATIONS_ON_START` и `RUN_ONTOLOGY_SEED` берутся из `.env`.
+
+Подробный порядок деплоя и переезда — в [`docs/DEPLOYMENT.md`](../docs/DEPLOYMENT.md).
+
+## Подключение к БД
 - Хост `localhost`, порт из `POSTGRES_PORT` в `.env` (по умолчанию `5433` — 5432 часто занят локальным PostgreSQL)
 - Пользователь / пароль / база — из `.env` (по умолчанию `agenthr` / `agenthr` / `agenthr`)
 - Внутри compose-сети контейнер `api` подключается к БД по `postgres:5432`

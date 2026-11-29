@@ -52,6 +52,11 @@ async def transcribe_audio(
         )
 
     try:
+        headers = (
+            {"X-STT-Token": settings.stt_shared_secret}
+            if settings.stt_shared_secret
+            else None
+        )
         async with httpx2.AsyncClient(timeout=settings.stt_timeout_seconds) as client:
             response = await client.post(
                 f"{settings.stt_base_url.rstrip('/')}/transcribe",
@@ -62,6 +67,7 @@ async def transcribe_audio(
                         file.content_type or "audio/webm",
                     )
                 },
+                headers=headers,
             )
     except httpx2.HTTPError as exc:
         raise HTTPException(

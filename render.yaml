@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: agenthr-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: commit
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: UVICORN_WORKERS
+        value: "1"
+      # На free-тарифе первый запуск применяет миграции и сид онтологии.
+      # После успешного деплоя можно выставить оба флага в false.
+      - key: RUN_MIGRATIONS_ON_START
+        value: "true"
+      - key: RUN_ONTOLOGY_SEED
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: SETTINGS_ENCRYPTION_KEY
+        generateValue: true
+      # JSON-массив: ["https://<frontend>.pages.dev"]
+      - key: CORS_ORIGINS
+        sync: false
+      - key: STT_BASE_URL
+        sync: false
+      - key: STT_SHARED_SECRET
+        sync: false
+      - key: STT_TIMEOUT_SECONDS
+        value: "300"
+      - key: EMBEDDING_PROVIDER
+        value: none

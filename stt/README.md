@@ -43,3 +43,41 @@ docker compose --profile voice up -d --build
 - `ffmpeg` и `ffprobe` обязательны.
 - `GIGAAM_MODEL` по умолчанию `v3_e2e_ctc`.
 - Для локальной проверки без модели: `GIGAAM_MOCK=1`.
+
+## Защита общим секретом
+
+Если задан `STT_SHARED_SECRET`, сервис требует заголовок `X-STT-Token`.
+Backend отправляет его, если тот же секрет задан в `backend/.env`.
+
+```powershell
+$env:STT_SHARED_SECRET = "длинный-случайный-секрет"
+```
+
+Без переменной сервис открыт. Для локальной разработки это допустимо,
+для публичного хостинга секрет обязателен.
+
+## Деплой на Modal
+
+`modal_app.py` упаковывает этот же FastAPI-сервис в Modal и хранит модель
+в volume, чтобы не скачивать её при каждом холодном старте.
+
+```powershell
+pip install modal
+modal setup
+
+# Секрет нужен до деплоя: он попадает в окружение контейнера.
+modal secret create agenthr-stt STT_SHARED_SECRET=<секрет>
+
+modal deploy stt/modal_app.py
+```
+
+После деплоя Modal покажет URL приложения. Его нужно указать в backend:
+
+```text
+STT_BASE_URL=https://<адрес-из-deploy>
+STT_SHARED_SECRET=<тот же секрет>
+STT_TIMEOUT_SECONDS=300
+```
+
+Первый запрос после простоя поднимает контейнер и загружает модель из volume.
+Логи: `modal app logs agenthr-stt`.

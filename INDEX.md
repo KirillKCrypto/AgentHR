@@ -11,7 +11,8 @@
 4. [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md) — онтология и оценка навыков.
 5. [`docs/ROADMAP.md`](docs/ROADMAP.md) — план, экраны, тесты, риски.
 6. [`docs/DECISIONS.md`](docs/DECISIONS.md) — принятые решения.
-7. [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — термины.
+7. [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — деплой на Render, Modal, Pages и VPS.
+8. [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — термины.
 
 ## Компонентные README
 

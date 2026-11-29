@@ -1,0 +1,19 @@
+# Caddy для production на VPS.
+# Домен задаётся переменной DOMAIN; для локальной проверки — localhost.
+{$DOMAIN:localhost} {
+	encode zstd gzip
+
+	# FastAPI живёт за /api: префикс срезается, SSE не буферизуется.
+	handle_path /api/* {
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+
+	# SPA: статика и fallback на index.html.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -74,8 +74,12 @@ class Settings(BaseSettings):
     # Повторы на уровне SDK: наш провайдер сам делает резервный запрос,
     # поэтому лишние ретраи только увеличивают худшее время ответа
     openai_max_retries: int = 0
-    # CORS: браузерные источники, которым разрешены запросы (frontend dev-сервер)
-    cors_origins: list[str] = ["http://localhost:5173"]
+    # CORS: браузерные источники, которым разрешены запросы.
+    # В production задаётся JSON-массивом через переменную CORS_ORIGINS.
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
     # Agent Harness: лимиты цикла
     agent_max_steps: int = 10
     agent_token_budget: int = 50000
@@ -116,6 +120,8 @@ class Settings(BaseSettings):
     # STT-сервис (GigaAM). Пусто — голосовой ввод отключён.
     stt_base_url: str | None = None
     stt_timeout_seconds: float = 90.0
+    # Общий секрет для STT: если задан, backend отправляет его в X-STT-Token.
+    stt_shared_secret: str | None = None
 
 
 @lru_cache

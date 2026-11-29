@@ -1,0 +1,54 @@
+name: agenthr
+
+# Production-стек для VPS: Neon остаётся внешней БД, локальный Postgres не нужен.
+# Запуск: docker compose -f docker-compose.prod.yml up -d --build
+
+services:
+  api:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "8000"
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+    expose:
+      - "8000"
+    volumes:
+      - fastembed_cache:/app/.cache/fastembed
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  web:
+    build:
+      context: ../frontend
+      args:
+        VITE_API_BASE_URL: /api
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  fastembed_cache:
+  caddy_data:
+  caddy_config:

@@ -4,6 +4,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+.cache/
 .env
 *.log
 # Тесты и dev-зависимости (uv sync --no-dev) в образ не входят

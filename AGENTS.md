@@ -174,6 +174,7 @@ uv run python -m app.questions.seed --all
 | [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md) | онтология, provisional-темы, gap-анализ, план этапов | при работе с навыками и оценкой |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | вехи, 8-недельный план, экраны, тестирование, риски | при планировании |
 | [`docs/DECISIONS.md`](docs/DECISIONS.md) | зафиксированные решения и компромиссы | перед спорным выбором |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | деплой на Render, Modal, Pages и VPS | перед публикацией проекта |
 | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | термины проекта | при незнакомом термине |
 | [`backend/README.md`](backend/README.md) | backend: API, LLM, tools, тесты | при работе с backend |
 | [`frontend/README.md`](frontend/README.md) | frontend: экраны, API-клиент, сборка | при работе с UI |
