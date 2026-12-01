@@ -27,8 +27,29 @@ type Recommendation = GapAnalysisRead['recommendations'][number]
 type Blocker = GapAnalysisRead['blockers'][number]
 type Confirmation = GapAnalysisRead['confirmation_queue'][number]
 
-export function GapMetrics({ gaps }: { gaps: GapAnalysisRead }) {
-  const potential = Math.round((gaps.potential_readiness ?? gaps.readiness) * 100)
+function MetricLabel({ label, hint }: { label: string; hint: string }) {
+  return (
+    <span className="group relative inline-flex items-center gap-1">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <button
+        type="button"
+        aria-label={`Пояснение: ${label}`}
+        className="flex size-4 items-center justify-center rounded-full border text-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      >
+        ?
+      </button>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-0 z-10 mb-2 hidden w-60 rounded-md border bg-background p-2 text-xs text-foreground shadow-md group-focus-within:block group-hover:block"
+      >
+        {hint}
+      </span>
+    </span>
+  )
+}
+
+
+export function GapMetrics({ gaps }: { gaps: GapAnalysisRead }) {  const potential = Math.round((gaps.potential_readiness ?? gaps.readiness) * 100)
   const verified =
     gaps.verified_readiness === null || gaps.verified_readiness === undefined
       ? null
@@ -61,29 +82,44 @@ export function GapMetrics({ gaps }: { gaps: GapAnalysisRead }) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="flex flex-col gap-1">
           <span className="text-3xl font-medium">{self === null ? '—' : `${self}%`}</span>
-          <span className="text-sm text-muted-foreground">готовность резюме</span>
+          <MetricLabel
+            label="готовность резюме"
+            hint="Сколько требований вакансии закрывает выбранное резюме. Тесты и интервью здесь не учитываются."
+          />
           {self !== null ? <Progress value={self} /> : null}
         </div>
         <div className="flex flex-col gap-1">
           <span className="text-3xl font-medium">{verified === null ? '—' : `${verified}%`}</span>
-          <span className="text-sm text-muted-foreground">подтверждено</span>
+          <MetricLabel
+            label="подтверждено"
+            hint="Готовность только по подтверждённым навыкам: тестам и интервью. Неподтверждённые требования считаются незакрытыми."
+          />
           {verified !== null ? <Progress value={verified} /> : null}
         </div>
         <div className="flex flex-col gap-1">
           <span className="text-3xl font-medium">{potential}%</span>
-          <span className="text-sm text-muted-foreground">потенциал</span>
+          <MetricLabel
+            label="потенциал"
+            hint="Готовность по максимуму из резюме и подтверждений. Показывает, насколько требований хватает с учётом самооценки."
+          />
           <Progress value={potential} />
         </div>
         <div className="flex flex-col gap-1">
           <span className="text-3xl font-medium">
             {criticalVerified === null ? '—' : `${criticalVerified}%`}
           </span>
-          <span className="text-sm text-muted-foreground">обязательные подтверждены</span>
+          <MetricLabel
+            label="обязательные подтверждены"
+            hint="Доля обязательных требований must_have, закрытых тестами или интервью. Блокирует статус «готов»."
+          />
           {criticalVerified !== null ? <Progress value={criticalVerified} /> : null}
         </div>
         <div className="flex flex-col gap-1">
           <span className="text-3xl font-medium">{evidence}%</span>
-          <span className="text-sm text-muted-foreground">покрытие доказательствами</span>
+          <MetricLabel
+            label="покрытие доказательствами"
+            hint="Доля веса требований, у которых есть хоть какое-то подтверждение. Показывает, насколько расчёт опирается на проверенные данные."
+          />
           <Progress value={evidence} />
         </div>
       </div>
