@@ -1535,6 +1535,7 @@ export interface components {
             hours: number;
             level: string;
             format: string;
+            verified: boolean;
         };
         /** RoadmapItemRead */
         RoadmapItemRead: {

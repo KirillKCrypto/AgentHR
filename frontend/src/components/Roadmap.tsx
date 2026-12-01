@@ -20,6 +20,14 @@ const STATUS_LABELS: Record<string, string> = {
   not_started: 'не начато',
 }
 
+const FORMAT_LABELS: Record<string, string> = {
+  course: 'курс',
+  video: 'видео',
+  docs: 'документация',
+  book: 'книга',
+  search: 'поиск',
+}
+
 function statusVariant(status: string): 'default' | 'secondary' | 'destructive' | 'outline' {
   if (status === 'done') {
     return 'default'
@@ -183,10 +191,12 @@ function RoadmapItemCard({ item }: { item: RoadmapItem }) {
                 <span className="text-muted-foreground"> · {course.provider}</span>
               </span>
               <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                <Badge variant="outline">{FORMAT_LABELS[course.format] ?? course.format}</Badge>
                 <Badge variant="outline">{course.language === 'ru' ? 'RU' : 'EN'}</Badge>
                 <Badge variant={course.free ? 'secondary' : 'outline'}>
                   {course.free ? 'бесплатно' : 'платно'}
                 </Badge>
+                {!course.verified ? <Badge variant="secondary">автоподбор</Badge> : null}
                 <span>{course.hours} ч</span>
               </span>
             </a>

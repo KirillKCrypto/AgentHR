@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote_plus
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,7 +26,9 @@ from app.models import (
     Vacancy,
     VacancySkill,
 )
+from app.ontology.topics import ONTOLOGY_TOPICS
 from app.services.learning_topics import NON_LEARNING_TOPIC_KEYS
+from app.services.normalization import normalize_name
 
 CATALOG_PATH = Path(__file__).resolve().parents[1] / "data" / "courses.json"
 HOURS_PER_WEEK = 6
@@ -50,6 +53,109 @@ _PHASE_META = {
         "Повторные тесты и интервью после закрытия тем.",
     ),
 }
+
+# Стабильная документация для тем, которых нет в курируемом каталоге,
+# и для тем каталога без отдельной docs-записи.
+_DOCS_BY_TOPIC: dict[str, str] = {
+    "python": "https://docs.python.org/3/",
+    "java": "https://dev.java/learn/",
+    "csharp": "https://learn.microsoft.com/dotnet/csharp/",
+    "cpp": "https://en.cppreference.com/w/",
+    "javascript": "https://developer.mozilla.org/ru/docs/Web/JavaScript",
+    "typescript": "https://www.typescriptlang.org/docs/handbook/intro.html",
+    "r": "https://www.r-project.org/other-docs.html",
+    "swift": "https://docs.swift.org/swift-book/",
+    "oop": "https://refactoring.guru/ru/design-patterns",
+    "algorithms": "https://cp-algorithms.com/",
+    "http_api": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+    "system_design": "https://github.com/donnemartin/system-design-primer",
+    "microservices": "https://microservices.io",
+    "sql": "https://www.postgresql.org/docs/current/tutorial.html",
+    "databases": "https://www.postgresql.org/docs/current/",
+    "postgresql": "https://www.postgresql.org/docs/current/",
+    "mysql": "https://dev.mysql.com/doc/",
+    "mssql": "https://learn.microsoft.com/sql/",
+    "oracle": "https://docs.oracle.com/en/database/",
+    "mongodb": "https://www.mongodb.com/docs/manual/",
+    "redis": "https://redis.io/docs/latest/",
+    "data_engineering": "https://github.com/DataTalksClub/data-engineering-zoomcamp",
+    "etl": "https://en.wikipedia.org/wiki/Extract,_transform,_load",
+    "kafka": "https://kafka.apache.org/documentation/",
+    "spark": "https://spark.apache.org/docs/latest/",
+    "pyspark": "https://spark.apache.org/docs/latest/api/python/",
+    "hadoop": "https://hadoop.apache.org/docs/current/",
+    "hive": "https://cwiki.apache.org/confluence/display/Hive/Home",
+    "statistics": "https://www.khanacademy.org/math/statistics-probability",
+    "data_analysis": "https://pandas.pydata.org/docs/user_guide/",
+    "data_visualization": "https://matplotlib.org/stable/users/index.html",
+    "data_science": "https://www.datasciencecentral.com/",
+    "ab_testing": "https://www.evanmiller.org/ab-testing/",
+    "tableau": "https://help.tableau.com/current/guides/get-started/",
+    "power_bi": "https://learn.microsoft.com/power-bi/",
+    "ml": "https://scikit-learn.org/stable/user_guide.html",
+    "deep_learning": "https://www.deeplearningbook.org",
+    "nlp": "https://huggingface.co/learn/nlp-course",
+    "computer_vision": "https://opencv.org/university/",
+    "feature_engineering": "https://scikit-learn.org/stable/modules/preprocessing.html",
+    "random_forest": "https://scikit-learn.org/stable/modules/ensemble.html",
+    "sklearn": "https://scikit-learn.org/stable/user_guide.html",
+    "tensorflow": "https://www.tensorflow.org/tutorials",
+    "pytorch": "https://pytorch.org/tutorials/",
+    "keras": "https://keras.io/guides/",
+    "xgboost": "https://xgboost.readthedocs.io/",
+    "lightgbm": "https://lightgbm.readthedocs.io/",
+    "catboost": "https://catboost.ai/docs/",
+    "numpy": "https://numpy.org/doc/stable/user/quickstart.html",
+    "pandas": "https://pandas.pydata.org/docs/user_guide/",
+    "matplotlib": "https://matplotlib.org/stable/",
+    "seaborn": "https://seaborn.pydata.org/",
+    "jupyter": "https://jupyter.org/documentation",
+    "linux": "https://linuxjourney.com",
+    "git": "https://git-scm.com/doc",
+    "github": "https://docs.github.com/",
+    "cicd": "https://docs.github.com/en/actions",
+    "code_review": "https://google.github.io/eng-practices/review/",
+    "ansible": "https://docs.ansible.com/",
+    "terraform": "https://developer.hashicorp.com/terraform/docs",
+    "devops": "https://roadmap.sh/devops",
+    "cloud": "https://aws.amazon.com/what-is/cloud-computing/",
+    "aws": "https://docs.aws.amazon.com/",
+    "azure": "https://learn.microsoft.com/azure/",
+    "gcp": "https://cloud.google.com/docs",
+    "html": "https://developer.mozilla.org/ru/docs/Web/HTML",
+    "css": "https://developer.mozilla.org/ru/docs/Web/CSS",
+    "react": "https://react.dev/learn",
+    "nodejs": "https://nodejs.org/en/learn",
+    "django": "https://docs.djangoproject.com/en/stable/",
+    "flask": "https://flask.palletsprojects.com/",
+    "fastapi": "https://fastapi.tiangolo.com/",
+    "ios": "https://developer.apple.com/documentation/ios-ipados",
+    "swiftui": "https://developer.apple.com/documentation/swiftui",
+    "testing": "https://docs.pytest.org/en/stable/",
+    "excel": "https://support.microsoft.com/excel",
+    "office": "https://support.microsoft.com/office",
+    "outlook": "https://support.microsoft.com/outlook",
+    "powerpoint": "https://support.microsoft.com/powerpoint",
+    "word": "https://support.microsoft.com/word",
+    "ms_project": "https://support.microsoft.com/project",
+    "project_management": "https://www.pmi.org/",
+    "hrm": "https://www.shrm.org/",
+    "autocad": "https://help.autodesk.com/view/ACD/2024/ENU/",
+    "civil3d": "https://help.autodesk.com/view/CIV3D/2024/ENU/",
+    "etabs": "https://docs.csiamerica.com/",
+    "solidworks": "https://help.solidworks.com/",
+    "ccna": "https://www.cisco.com/c/en/us/training-exams/training.html",
+}
+
+
+@lru_cache(maxsize=1)
+def _topic_name_index() -> dict[str, str]:
+    """Нормализованное имя/алиас -> canonical key."""
+    index: dict[str, str] = {}
+    for topic in ONTOLOGY_TOPICS:
+        for text in topic.alias_texts():
+            index.setdefault(normalize_name(text), topic.key)
+    return index
 
 
 @lru_cache(maxsize=1)
@@ -82,7 +188,7 @@ def _valid_course(value: Any) -> bool:
         and isinstance(value.get("free"), bool)
         and isinstance(value.get("hours"), (int, float))
         and value.get("level") in {"beginner", "middle", "advanced"}
-        and value.get("format") in {"course", "docs", "book"}
+        and value.get("format") in {"course", "docs", "book", "video", "search"}
     )
 
 
@@ -108,19 +214,85 @@ def _course_level(score: float | None) -> str:
     return "advanced"
 
 
-def _select_courses(topic_key: str, score: float | None) -> tuple[list[dict[str, Any]], str | None]:
-    """Подбирает до двух курсов под уровень темы."""
-    entries = load_catalog().get(topic_key, [])
+def _select_courses(
+    topic_key: str,
+    topic_name: str,
+    score: float | None,
+) -> tuple[list[dict[str, Any]], str | None]:
+    """Подбирает материалы по ключу, названию или алиасу.
+
+    Для неизвестной темы возвращает поисковые ссылки, чтобы roadmap никогда
+    не оставался без материалов.
+    """
+    catalog = load_catalog()
+    lookup_key = topic_key if topic_key in catalog else None
+    if lookup_key is None:
+        canonical = _topic_name_index().get(normalize_name(topic_name))
+        if canonical in catalog:
+            lookup_key = canonical
+    entries = catalog.get(lookup_key, []) if lookup_key else []
+    docs = _DOCS_BY_TOPIC.get(lookup_key or topic_key)
     if not entries:
-        return [], None
+        return _fallback_materials(topic_name, score), docs
+
     level = _course_level(score)
     matched = [item for item in entries if item["level"] == level]
     selected = (matched or entries)[:2]
-    docs = next(
-        (item["url"] for item in entries if item.get("format") == "docs"),
-        None,
-    )
-    return selected, docs
+    materials = []
+    for item in selected:
+        material = dict(item)
+        material.setdefault("verified", True)
+        materials.append(material)
+        if item.get("format") == "docs":
+            docs = item["url"]
+    return materials, docs
+
+
+def _fallback_materials(
+    topic_name: str,
+    score: float | None,
+) -> list[dict[str, Any]]:
+    """Поисковые ссылки, если в каталоге нет проверенных материалов."""
+    query = quote_plus(topic_name)
+    cyrillic = any("а" <= char.lower() <= "я" for char in topic_name)
+    language = "ru" if cyrillic else "en"
+    suffix = " уроки" if cyrillic else " tutorial"
+    level = _course_level(score)
+    return [
+        {
+            "title": f"YouTube: {topic_name}",
+            "provider": "YouTube",
+            "url": f"https://www.youtube.com/results?search_query={query}{quote_plus(suffix)}",
+            "language": language,
+            "free": True,
+            "hours": 2,
+            "level": level,
+            "format": "video",
+            "verified": False,
+        },
+        {
+            "title": f"Stepik: {topic_name}",
+            "provider": "Stepik",
+            "url": f"https://stepik.org/catalog?query={query}",
+            "language": "ru",
+            "free": True,
+            "hours": 4,
+            "level": level,
+            "format": "search",
+            "verified": False,
+        },
+        {
+            "title": f"Coursera: {topic_name}",
+            "provider": "Coursera",
+            "url": f"https://www.coursera.org/search?query={query}",
+            "language": "en",
+            "free": False,
+            "hours": 6,
+            "level": level,
+            "format": "search",
+            "verified": False,
+        },
+    ]
 
 
 def _clean_points(values: Any) -> list[str]:
@@ -233,7 +405,9 @@ async def build_roadmap_snapshot(
         criticality = skill.criticality if skill is not None else "must_have"
         weight = skill.weight if skill is not None else 1.0
         missed = sorted(entry["missed"])
-        courses, documentation = _select_courses(entry["topic_key"], score)
+        courses, documentation = _select_courses(
+            entry["topic_key"], entry["topic_name"], score
+        )
         hours_min, hours_max = _hours_for_topic(courses)
         if missed:
             reason = "Упущено: " + "; ".join(missed[:3])

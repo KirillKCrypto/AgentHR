@@ -100,6 +100,7 @@ class RoadmapCourseRead(BaseModel):
     hours: float
     level: str
     format: str
+    verified: bool = True
 
 
 class RoadmapItemRead(BaseModel):
