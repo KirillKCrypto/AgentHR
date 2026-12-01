@@ -4,6 +4,7 @@ import { Link, NavLink, Route, Routes, useNavigate } from 'react-router'
 
 import { ApiError, fetchLlmSettings, fetchMe } from '@/api/client'
 import DashboardPage from '@/pages/DashboardPage'
+import FaqPage from '@/pages/FaqPage'
 import InterviewPage from '@/pages/InterviewPage'
 import LoginPage from '@/pages/LoginPage'
 import NotFoundPage from '@/pages/NotFoundPage'
@@ -48,6 +49,9 @@ function App() {
           <NavLink to="/profile" className={navLinkClass}>
             Профиль
           </NavLink>
+          <NavLink to="/faq" className={navLinkClass}>
+            FAQ
+          </NavLink>
           <NavLink to="/settings" className={navLinkClass}>
             Настройки
           </NavLink>
@@ -75,6 +79,7 @@ function App() {
             <Route path="tests" element={<ProfileTestsPage />} />
           </Route>
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/faq" element={<FaqPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>

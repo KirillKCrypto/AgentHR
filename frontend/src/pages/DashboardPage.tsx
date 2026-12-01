@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router'
 import {
   ApiError,
   fetchDashboard,
+  fetchLlmSettings,
   fetchMe,
   type DashboardRead,
 } from '@/api/client'
@@ -36,6 +37,13 @@ export default function DashboardPage() {
   const dashboardQuery = useQuery<DashboardRead>({
     queryKey: ['dashboard', token],
     queryFn: () => fetchDashboard(token as string),
+    enabled: token !== null,
+    retry: false,
+  })
+
+  const llmQuery = useQuery({
+    queryKey: ['llm-settings', token],
+    queryFn: () => fetchLlmSettings(token as string),
     enabled: token !== null,
     retry: false,
   })
@@ -96,6 +104,32 @@ export default function DashboardPage() {
   const hasProfile = data.profile.topics_count > 0
   const hasVacancy = data.vacancy !== null
   const lastInterview = data.last_interview
+  const steps = [
+    {
+      done: llmQuery.data?.configured === true,
+      label: 'Добавить LLM-ключ',
+      to: '/settings',
+    },
+    { done: hasProfile, label: 'Загрузить резюме', to: '/profile/resumes' },
+    { done: hasVacancy, label: 'Добавить вакансию', to: '/vacancies/new' },
+    {
+      done: data.plan !== null,
+      label: 'Построить план подготовки',
+      to: data.vacancy ? `/vacancies/${data.vacancy.id}` : '/profile',
+    },
+    {
+      done: data.tests.completed_count > 0,
+      label: 'Пройти первый тест',
+      to: '/profile/tests',
+    },
+    {
+      done: data.activity.interviews_completed > 0,
+      label: 'Пройти первое интервью',
+      to: data.vacancy ? `/vacancies/${data.vacancy.id}` : '/vacancies',
+    },
+  ]
+  const nextStep = steps.find((step) => !step.done)
+  const completedSteps = steps.filter((step) => step.done).length
 
   return (
     <div className="flex flex-col gap-6">
@@ -142,6 +176,36 @@ export default function DashboardPage() {
           ) : null}
         </CardContent>
       </Card>
+
+      {nextStep && !llmQuery.isPending ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Быстрый старт</CardTitle>
+            <CardDescription>
+              Выполнено {completedSteps} из {steps.length}. Следующий шаг:{' '}
+              {nextStep.label.toLowerCase()}.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {steps.map((step) => (
+              <div
+                key={step.label}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2 text-sm"
+              >
+                <Link to={step.to} className="flex items-center gap-2">
+                  <span className={step.done ? 'text-foreground' : 'text-muted-foreground'}>
+                    {step.done ? '✓' : '○'}
+                  </span>
+                  <span className={step.done ? 'text-muted-foreground line-through' : ''}>
+                    {step.label}
+                  </span>
+                </Link>
+                {step === nextStep ? <Badge>следующий шаг</Badge> : null}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {data.active_interview ? (
         <Card>
