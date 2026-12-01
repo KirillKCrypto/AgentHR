@@ -215,6 +215,10 @@ class GapAnalysisRead(BaseModel):
 
     vacancy_id: UUID
     vacancy_title: str | None = None
+    resume_id: UUID | None = Field(
+        default=None, description="Резюме, по которому считалась готовность"
+    )
+    resume_title: str | None = Field(default=None, description="Название выбранного резюме")
     items: list[GapItemRead] = []
     overall_readiness: float = Field(
         description="Взвешенное покрытие всех требований, включая provisional, 0..1"

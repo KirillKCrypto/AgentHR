@@ -11,20 +11,25 @@ from app.models import Resume, ResumeSkill, UserSkillState
 async def load_self_levels(
     session: AsyncSession,
     user_id: uuid.UUID,
+    resume_id: uuid.UUID | None = None,
 ) -> dict[uuid.UUID, int]:
-    """Уровни самооценки: активное резюме и ручные правки.
+    """Уровни самооценки: выбранное резюме, активное резюме и ручные правки.
 
-    Берём максимум по источнику: резюме описывает кандидата, ручная
-    корректировка считается более осознанной.
+    Если передан `resume_id`, берётся конкретное резюме пользователя.
+    Иначе используется активное резюме.
+    Ручная корректировка считается более осознанной и применяется всегда.
     """
     levels: dict[uuid.UUID, int] = {}
+    resume_filter = (
+        Resume.id == resume_id if resume_id is not None else Resume.is_active.is_(True)
+    )
     resume_rows = (
         await session.execute(
             select(ResumeSkill.topic_id, ResumeSkill.proficiency)
             .join(Resume, Resume.id == ResumeSkill.resume_id)
             .where(
                 Resume.user_id == user_id,
-                Resume.is_active.is_(True),
+                resume_filter,
                 ResumeSkill.topic_id.is_not(None),
             )
         )

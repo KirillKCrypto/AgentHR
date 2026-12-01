@@ -417,3 +417,82 @@ async def test_or_alternative_closes_critical_requirement(api_user: ApiUser) -> 
     assert body["requirements_count"] == 1
     assert items["Java"]["covered_by_alternative"] is True
     assert items["Python"]["satisfied"] is True
+
+
+async def test_gaps_can_use_selected_resume(api_user: ApiUser) -> None:
+    """Готовность под вакансию считается по выбранному резюме."""
+    vacancy = await _create_vacancy(api_user)
+
+    api_user.provider.responses["resume_skills"] = {
+        "experience_years": 5.0,
+        "self_level": "senior",
+        "skills": [
+            {
+                "name": "Python",
+                "proficiency": 90,
+                "evidence": "5 лет на Python",
+                "confidence": 0.9,
+            },
+            {"name": "SQL", "proficiency": 80, "evidence": "SQL", "confidence": 0.8},
+            {"name": "Docker", "proficiency": 70, "evidence": "Docker", "confidence": 0.8},
+        ],
+    }
+    strong = await _create_resume(api_user)
+
+    api_user.provider.responses["resume_skills"] = {
+        "experience_years": 1.0,
+        "self_level": "junior",
+        "skills": [
+            {"name": "Python", "proficiency": 20, "evidence": "учился", "confidence": 0.5},
+            {"name": "SQL", "proficiency": 10, "evidence": "учился", "confidence": 0.5},
+            {"name": "Docker", "proficiency": 10, "evidence": "учился", "confidence": 0.5},
+        ],
+    }
+    weak_response = await api_user.client.post(
+        "/resumes",
+        json={
+            "title": "Слабое резюме",
+            "raw_text": "Junior. Только начал изучать Python и SQL.",
+        },
+        headers=api_user.headers,
+    )
+    assert weak_response.status_code == 201, weak_response.text
+    weak = weak_response.json()
+
+    strong_response = await api_user.client.get(
+        f"/profile/gaps?vacancy_id={vacancy['id']}&resume_id={strong['id']}",
+        headers=api_user.headers,
+    )
+    weak_response = await api_user.client.get(
+        f"/profile/gaps?vacancy_id={vacancy['id']}&resume_id={weak['id']}",
+        headers=api_user.headers,
+    )
+    active_response = await api_user.client.get(
+        f"/profile/gaps?vacancy_id={vacancy['id']}",
+        headers=api_user.headers,
+    )
+
+    assert strong_response.status_code == 200, strong_response.text
+    assert weak_response.status_code == 200, weak_response.text
+    assert active_response.status_code == 200, active_response.text
+
+    strong_gaps = {item["skill_name"]: item for item in strong_response.json()["items"]}
+    weak_gaps = {item["skill_name"]: item for item in weak_response.json()["items"]}
+    assert strong_gaps["Python"]["user_level"] == 90
+    assert weak_gaps["Python"]["user_level"] == 20
+    assert strong_response.json()["resume_id"] == strong["id"]
+    assert weak_response.json()["resume_id"] == weak["id"]
+    assert active_response.json()["resume_id"] == weak["id"]
+    assert strong_response.json()["potential_readiness"] > weak_response.json()["potential_readiness"]
+
+
+async def test_gaps_rejects_foreign_resume(api_user: ApiUser) -> None:
+    """Нельзя оценить чужое резюме под свою вакансию."""
+    vacancy = await _create_vacancy(api_user)
+    response = await api_user.client.get(
+        f"/profile/gaps?vacancy_id={vacancy['id']}&resume_id=00000000-0000-0000-0000-000000000001",
+        headers=api_user.headers,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Резюме не найдено"

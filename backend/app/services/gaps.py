@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
+    Resume,
     Topic,
     TopicTestResult,
     UserSkillState,
@@ -94,6 +95,8 @@ class GapReport:
 
     vacancy_id: uuid.UUID
     vacancy_title: str | None
+    resume_id: uuid.UUID | None = None
+    resume_title: str | None = None
     items: tuple[GapItem, ...] = ()
     overall_readiness: float = 0.0
     coverage_all: float = 0.0
@@ -159,16 +162,32 @@ async def compute_gaps(
     session: AsyncSession,
     user_id: uuid.UUID,
     vacancy_id: uuid.UUID,
+    resume_id: uuid.UUID | None = None,
 ) -> GapReport:
     """Считает разрывы между требованиями вакансии и профилем пользователя.
 
     Потенциальная готовность использует максимум из самооценки и
     подтверждений. Подтверждённая готовность использует только тесты и
     интервью: неподтверждённые требования считаются незакрытыми.
+
+    `resume_id` позволяет оценить конкретное резюме под вакансию.
+    Без него используется активное резюме.
     """
     vacancy = await session.get(Vacancy, vacancy_id)
     if vacancy is None or vacancy.user_id != user_id:
         raise NotFoundError("Вакансия не найдена")
+
+    if resume_id is not None:
+        resume = await session.get(Resume, resume_id)
+        if resume is None or resume.user_id != user_id:
+            raise NotFoundError("Резюме не найдено")
+    else:
+        resume = await session.scalar(
+            select(Resume).where(
+                Resume.user_id == user_id,
+                Resume.is_active.is_(True),
+            )
+        )
 
     skills = (
         await session.scalars(
@@ -184,7 +203,7 @@ async def compute_gaps(
             await session.scalars(select(UserSkillState).where(UserSkillState.user_id == user_id))
         ).all()
     }
-    self_levels = await load_self_levels(session, user_id)
+    self_levels = await load_self_levels(session, user_id, resume_id)
     test_levels = {
         topic_id: level
         for topic_id, level in (
@@ -402,6 +421,8 @@ async def compute_gaps(
     return GapReport(
         vacancy_id=vacancy.id,
         vacancy_title=vacancy.title,
+        resume_id=resume.id if resume is not None else None,
+        resume_title=resume.title if resume is not None else None,
         items=tuple(items),
         overall_readiness=round(coverage_all, 3),
         coverage_all=round(coverage_all, 3),

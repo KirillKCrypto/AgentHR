@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import {
@@ -8,11 +8,13 @@ import {
   fetchProfile,
   fetchVacancy,
   listPlans,
+  listResumes,
   type GapAnalysisRead,
   type PlanSummary,
+  type ResumeSummary,
   type VacancyRead,
 } from '@/api/client'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -30,6 +32,7 @@ import { useAuthToken } from '@/lib/useAuthToken'
 export default function VacancyPage() {
   const { vacancyId } = useParams<{ vacancyId: string }>()
   const { token, expire } = useAuthToken()
+  const [selectedResumeId, setSelectedResumeId] = useState<string | null>(null)
 
   const vacancyQuery = useQuery<VacancyRead>({
     queryKey: ['vacancy', vacancyId, token],
@@ -38,9 +41,31 @@ export default function VacancyPage() {
     retry: false,
   })
 
+  const resumesQuery = useQuery<ResumeSummary[]>({
+    queryKey: ['resumes', token],
+    queryFn: () => listResumes(token as string),
+    enabled: token !== null,
+    retry: false,
+  })
+
+  useEffect(() => {
+    const resumes = resumesQuery.data
+    if (!resumes) {
+      return
+    }
+    if (resumes.length === 0) {
+      setSelectedResumeId(null)
+      return
+    }
+    if (selectedResumeId && resumes.some((resume) => resume.id === selectedResumeId)) {
+      return
+    }
+    setSelectedResumeId(resumes.find((resume) => resume.is_active)?.id ?? resumes[0].id)
+  }, [resumesQuery.data, selectedResumeId])
+
   const gapsQuery = useQuery<GapAnalysisRead>({
-    queryKey: ['gaps', vacancyId, token],
-    queryFn: () => fetchGaps(vacancyId as string, token as string),
+    queryKey: ['gaps', vacancyId, selectedResumeId, token],
+    queryFn: () => fetchGaps(vacancyId as string, token as string, selectedResumeId),
     enabled: token !== null && Boolean(vacancyId),
     retry: false,
   })
@@ -59,7 +84,11 @@ export default function VacancyPage() {
   })
 
   const error =
-    vacancyQuery.error ?? gapsQuery.error ?? profileQuery.error ?? plansQuery.error
+    vacancyQuery.error ??
+    gapsQuery.error ??
+    profileQuery.error ??
+    plansQuery.error ??
+    resumesQuery.error
   useEffect(() => {
     if (error instanceof ApiError && error.status === 401) {
       expire()
@@ -177,6 +206,32 @@ export default function VacancyPage() {
           </Link>
         </CardContent>
       </Card>
+
+      {resumesQuery.data && resumesQuery.data.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Резюме для оценки</CardTitle>
+            <CardDescription>
+              Готовность и разрывы считаются по выбранному резюме. Активное резюме
+              используется по умолчанию.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {resumesQuery.data.map((resume) => (
+              <Button
+                key={resume.id}
+                type="button"
+                size="sm"
+                variant={resume.id === selectedResumeId ? 'default' : 'outline'}
+                onClick={() => setSelectedResumeId(resume.id)}
+              >
+                {resume.title ?? 'Резюме без названия'}
+                {resume.is_active ? ' · активно' : ''}
+              </Button>
+            ))}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {gaps ? (
         <VacancyAssessment

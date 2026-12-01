@@ -1,7 +1,7 @@
 import { ApiError } from '@/api/client'
 
 /** Понятное пользователю сообщение об ошибке API. */
-export function errorMessage(error: unknown): string {
+export function errorMessage(error: unknown, fallback?: string): string {
   if (error instanceof ApiError) {
     if (error.status === 401) {
       return 'Сессия истекла — войдите заново.'
@@ -10,7 +10,7 @@ export function errorMessage(error: unknown): string {
       return error.message.startsWith('HTTP ') ? 'Проверьте введённые данные.' : error.message
     }
     if (error.status === 502) {
-      return 'LLM недоступна — попробуйте ещё раз.'
+      return fallback ?? 'LLM недоступна — попробуйте ещё раз.'
     }
     return `Ошибка сервера: HTTP ${error.status}.`
   }

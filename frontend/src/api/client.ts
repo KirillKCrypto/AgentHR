@@ -218,8 +218,16 @@ export function fetchProfile(token: string): Promise<ProfileRead> {
   return apiFetch('/profile', { token })
 }
 
-export function fetchGaps(vacancyId: string, token: string): Promise<GapAnalysisRead> {
-  return apiFetch(`/profile/gaps?vacancy_id=${encodeURIComponent(vacancyId)}`, { token })
+export function fetchGaps(
+  vacancyId: string,
+  token: string,
+  resumeId?: string | null,
+): Promise<GapAnalysisRead> {
+  const params = new URLSearchParams({ vacancy_id: vacancyId })
+  if (resumeId) {
+    params.set('resume_id', resumeId)
+  }
+  return apiFetch(`/profile/gaps?${params.toString()}`, { token })
 }
 
 export function createPlan(payload: PlanCreate, token: string): Promise<PlanRead> {

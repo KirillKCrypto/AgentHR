@@ -360,7 +360,12 @@ export default function InterviewPage() {
         expire()
         return
       }
-      setError(errorMessage(value))
+      setError(
+        errorMessage(
+          value,
+          'Сервис распознавания речи недоступен. Проверьте настройки STT или повторите позже.',
+        ),
+      )
     } finally {
       setTranscribing(false)
     }

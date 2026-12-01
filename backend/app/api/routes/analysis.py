@@ -39,7 +39,7 @@ async def analyze_documents(
     vacancy_skills = await load_vacancy_skills(db, vacancy.id)
     resume_skills = await load_resume_skills(db, resume.id)
     profile = await get_profile(db, current_user.id)
-    gaps = await compute_gaps(db, current_user.id, vacancy.id)
+    gaps = await compute_gaps(db, current_user.id, vacancy.id, resume.id)
 
     return AnalysisResponse(
         vacancy=vacancy_read(vacancy, vacancy_skills),

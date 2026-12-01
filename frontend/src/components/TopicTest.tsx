@@ -28,6 +28,10 @@ function draftKey(topicKey: string): string {
   return `agenthr.quiz.draft.v2:${encodeURIComponent(topicKey)}`
 }
 
+function detailsKey(topicKey: string): string {
+  return `agenthr.quiz.details:${encodeURIComponent(topicKey)}`
+}
+
 function loadDraft(topicKey: string): QuizDraft | null {
   try {
     const raw = window.localStorage.getItem(draftKey(topicKey))
@@ -90,6 +94,25 @@ export function TopicTest({
   const [attempting, setAttempting] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [showDetails, setShowDetails] = useState(() => {
+    try {
+      return window.localStorage.getItem(detailsKey(topicKey)) === '1'
+    } catch {
+      return false
+    }
+  })
+
+  function toggleDetails() {
+    setShowDetails((current) => {
+      const next = !current
+      try {
+        window.localStorage.setItem(detailsKey(topicKey), next ? '1' : '0')
+      } catch {
+        // localStorage может быть недоступен — кнопка продолжит работать.
+      }
+      return next
+    })
+  }
 
   useEffect(() => {
     if (quiz === null) {
@@ -206,45 +229,50 @@ export function TopicTest({
           Использовано попыток: {effectiveResult.attempts_count} из{' '}
           {effectiveResult.max_attempts}. В прогресс плана и профиль идёт лучший балл.
         </p>
-        {effectiveResult.can_retry ? (
-          <div>
+        <div className="flex flex-wrap gap-2">
+          {effectiveResult.can_retry ? (
             <Button type="button" size="sm" variant="outline" onClick={retry} disabled={busy}>
               Пройти ещё раз
             </Button>
-          </div>
-        ) : null}
+          ) : null}
+          <Button type="button" size="sm" variant="ghost" onClick={toggleDetails}>
+            {showDetails ? 'Скрыть подробности' : 'Показать подробности'}
+          </Button>
+        </div>
 
-        <ol className="flex list-decimal flex-col gap-4 pl-5 text-sm">
-          {effectiveResult.items.map((item) => (
-            <li key={item.question_id} className="flex flex-col gap-1">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <span>{item.text}</span>
-                <div className="flex shrink-0 gap-2">
-                  <Badge variant="outline">{questionTypeLabel(item.question_type)}</Badge>
-                  {item.is_correct ? (
-                    <Badge>верно</Badge>
-                  ) : (
-                    <Badge variant="destructive">ошибка</Badge>
-                  )}
+        {showDetails ? (
+          <ol className="flex list-decimal flex-col gap-4 pl-5 text-sm">
+            {effectiveResult.items.map((item) => (
+              <li key={item.question_id} className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <span>{item.text}</span>
+                  <div className="flex shrink-0 gap-2">
+                    <Badge variant="outline">{questionTypeLabel(item.question_type)}</Badge>
+                    {item.is_correct ? (
+                      <Badge>верно</Badge>
+                    ) : (
+                      <Badge variant="destructive">ошибка</Badge>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <span className="text-xs text-muted-foreground">
-                Ваш ответ: {OPTION_LABELS[item.selected_option]}) {item.options[item.selected_option]}
-              </span>
-              {!item.is_correct ? (
                 <span className="text-xs text-muted-foreground">
-                  Правильно: {OPTION_LABELS[item.correct_option]}){' '}
-                  {item.options[item.correct_option]}
+                  Ваш ответ: {OPTION_LABELS[item.selected_option]}) {item.options[item.selected_option]}
                 </span>
-              ) : null}
-              {item.explanation ? (
-                <span className="whitespace-pre-line text-xs text-muted-foreground">
-                  {item.explanation}
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ol>
+                {!item.is_correct ? (
+                  <span className="text-xs text-muted-foreground">
+                    Правильно: {OPTION_LABELS[item.correct_option]}){' '}
+                    {item.options[item.correct_option]}
+                  </span>
+                ) : null}
+                {item.explanation ? (
+                  <span className="whitespace-pre-line text-xs text-muted-foreground">
+                    {item.explanation}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        ) : null}
       </div>
     )
   }

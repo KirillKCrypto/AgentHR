@@ -25,10 +25,14 @@ async def read_gaps(
     vacancy_id: UUID,
     db: DbSession,
     current_user: CurrentUser,
+    resume_id: UUID | None = None,
 ) -> GapAnalysisRead:
-    """Разрывы между требованиями вакансии и текущим профилем."""
+    """Разрывы между требованиями вакансии и профилем.
+
+    `resume_id` позволяет оценить конкретное резюме, а не только активное.
+    """
     try:
-        report = await compute_gaps(db, current_user.id, vacancy_id)
+        report = await compute_gaps(db, current_user.id, vacancy_id, resume_id)
     except NotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     return gap_analysis_read(report)

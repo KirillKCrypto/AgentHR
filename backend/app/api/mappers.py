@@ -305,6 +305,8 @@ def gap_analysis_read(report: GapReport) -> GapAnalysisRead:
     return GapAnalysisRead(
         vacancy_id=report.vacancy_id,
         vacancy_title=report.vacancy_title,
+        resume_id=report.resume_id,
+        resume_title=report.resume_title,
         items=[
             GapItemRead(
                 skill_name=item.skill_name,
