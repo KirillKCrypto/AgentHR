@@ -25,6 +25,7 @@ jobs:
           --health-retries 20
     env:
       DATABASE_URL: postgresql+asyncpg://agenthr:agenthr@localhost:5432/agenthr_test
+      DATABASE_URL_UNPOOLED: postgresql+asyncpg://agenthr:agenthr@localhost:5432/agenthr_test
       JWT_SECRET_KEY: ci-secret
       LLM_PROVIDER: mock
       ENVIRONMENT: ci
