@@ -33,7 +33,7 @@ function App() {
   return (
     <div className="min-h-svh bg-background text-foreground">
       <header className="border-b">
-        <nav className="mx-auto flex h-14 max-w-5xl items-center gap-4 px-4 text-sm">
+        <nav className="mx-auto flex min-h-14 max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-sm">
           <Link to="/" className="font-medium">
             AgentHR
           </Link>

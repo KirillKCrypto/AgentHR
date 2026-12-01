@@ -92,6 +92,19 @@ def fingerprint(topic_id: uuid.UUID, difficulty: int, text: str) -> str:
     return hashlib.sha256(f"{topic_id}:{difficulty}:{normalized}".encode()).hexdigest()
 
 
+# Потолок подтверждённого уровня по самой сложной решённой задаче.
+# Нельзя подтвердить 100 только вопросами уровня 1–2.
+_LEVEL_CAP_BY_DIFFICULTY = {0: 0, 1: 60, 2: 70, 3: 85, 4: 95, 5: 100}
+
+
+def quiz_level(score: float, max_correct_difficulty: int) -> int:
+    """Уровень теста с поправкой на сложность решённых вопросов."""
+    if max_correct_difficulty <= 0:
+        return 0
+    raw = round(score * 100)
+    return min(raw, _LEVEL_CAP_BY_DIFFICULTY.get(max_correct_difficulty, 100))
+
+
 def clean_points(values: Any) -> list[str]:
     """Оставляет непустые эталонные пункты."""
     if not isinstance(values, (list, tuple)):

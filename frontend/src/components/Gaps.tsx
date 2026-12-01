@@ -33,6 +33,10 @@ export function GapMetrics({ gaps }: { gaps: GapAnalysisRead }) {
     gaps.verified_readiness === null || gaps.verified_readiness === undefined
       ? null
       : Math.round(gaps.verified_readiness * 100)
+  const self =
+    gaps.self_readiness === null || gaps.self_readiness === undefined
+      ? null
+      : Math.round(gaps.self_readiness * 100)
   const evidence = Math.round(gaps.evidence_coverage * 100)
   const criticalVerified =
     gaps.critical_verified === null || gaps.critical_verified === undefined
@@ -54,7 +58,12 @@ export function GapMetrics({ gaps }: { gaps: GapAnalysisRead }) {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="flex flex-col gap-1">
+          <span className="text-3xl font-medium">{self === null ? '—' : `${self}%`}</span>
+          <span className="text-sm text-muted-foreground">готовность резюме</span>
+          {self !== null ? <Progress value={self} /> : null}
+        </div>
         <div className="flex flex-col gap-1">
           <span className="text-3xl font-medium">{verified === null ? '—' : `${verified}%`}</span>
           <span className="text-sm text-muted-foreground">подтверждено</span>

@@ -484,6 +484,7 @@ async def test_gaps_can_use_selected_resume(api_user: ApiUser) -> None:
     assert weak_response.json()["resume_id"] == weak["id"]
     assert active_response.json()["resume_id"] == weak["id"]
     assert strong_response.json()["potential_readiness"] > weak_response.json()["potential_readiness"]
+    assert strong_response.json()["self_readiness"] > weak_response.json()["self_readiness"]
 
 
 async def test_gaps_rejects_foreign_resume(api_user: ApiUser) -> None:

@@ -26,6 +26,7 @@ from app.services.questions import (
     get_test_results,
     pick_questions,
     pick_test_questions,
+    quiz_level,
     save_test_result,
 )
 
@@ -140,6 +141,7 @@ async def grade_quiz(
     items: list[QuizResultItemRead] = []
     earned = 0
     total = 0
+    max_correct_difficulty = 0
     for answer in payload.answers:
         question = questions.get(answer.question_id)
         if question is None or question.correct_option is None or not question.options:
@@ -151,6 +153,7 @@ async def grade_quiz(
         total += question.difficulty
         if correct:
             earned += question.difficulty
+            max_correct_difficulty = max(max_correct_difficulty, question.difficulty)
         items.append(
             QuizResultItemRead(
                 question_id=question.id,
@@ -172,7 +175,7 @@ async def grade_quiz(
         topic_key=topic.key,
         topic_name=topic.name,
         score=round(score, 3),
-        level=round(score * 100),
+        level=quiz_level(score, max_correct_difficulty),
         correct_count=sum(1 for item in items if item.is_correct),
         total=len(items),
         items=items,

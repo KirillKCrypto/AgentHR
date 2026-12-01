@@ -231,10 +231,16 @@ Gap-анализ теперь отдаёт две метрики:
 - `self_level` — резюме или ручная оценка;
 - `verified_level` — тест или интервью;
 - `effective_level = max(self_level, verified_level)`;
+- `self_readiness` — готовность только по выбранному резюме;
 - `potential_readiness` — готовность по `effective_level`;
 - `verified_readiness` — только по `verified_level`, неподтверждённое = 0;
 - `critical_verified` — закрытие `must_have` подтверждёнными навыками;
 - `evidence_coverage` — доля веса требований, у которых есть подтверждение.
+
+`GET /profile/gaps` принимает `resume_id`: без него используется активное резюме,
+с ним готовность считается по конкретному резюме. `POST /analysis` передаёт
+`resume_id` в gap-анализ. Уровень теста ограничен сложностью решённых вопросов,
+поэтому балл 100 на простых вопросах не подтверждает максимальный уровень.
 
 Бэнды: `ready`, `almost`, `needs_confirmation`, `not_ready`. `ready` требует
 verified ≥ 80%, `critical_verified = 100%` и `evidence_coverage ≥ 80%`.

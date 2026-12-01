@@ -122,6 +122,7 @@ class GapReport:
     # Подтверждённая тестами и интервью готовность.
     potential_readiness: float = 0.0
     verified_readiness: float | None = None
+    self_readiness: float | None = None
     critical_verified: float | None = None
     evidence_coverage: float = 0.0
     band: str = "not_ready"
@@ -138,6 +139,7 @@ class _Calculation:
     item: GapItem
     potential_ratio: float
     verified_ratio: float
+    self_ratio: float
     topic_status: str | None
     group_key: str
 
@@ -152,8 +154,10 @@ class _GroupDetail:
     critical: bool
     potential_ratio: float
     verified_ratio: float
+    self_ratio: float
     potential_satisfied: bool
     verified_satisfied: bool
+    self_satisfied: bool
     verified_gap: int
     representative: GapItem
 
@@ -286,6 +290,7 @@ async def compute_gaps(
         verified_ratio = (
             1.0 if required <= 0 else min(1.0, verified_level / required)
         )
+        self_ratio = 1.0 if required <= 0 else min(1.0, self_level / required)
         if topic is None or topic_status not in ("canonical", "provisional"):
             unmatched_count += 1
             calculations.append(
@@ -294,6 +299,7 @@ async def compute_gaps(
                     item=item,
                     potential_ratio=0.0,
                     verified_ratio=0.0,
+                    self_ratio=0.0,
                     topic_status=topic_status,
                     group_key=_group_key(skill),
                 )
@@ -305,6 +311,7 @@ async def compute_gaps(
                 item=item,
                 potential_ratio=potential_ratio,
                 verified_ratio=verified_ratio,
+                self_ratio=self_ratio,
                 topic_status=topic_status,
                 group_key=_group_key(skill),
             )
@@ -330,6 +337,10 @@ async def compute_gaps(
     coverage_all = potential_done / total_weight if total_weight > 0 else (1.0 if not skills else 0.0)
     verified_coverage = (
         verified_done / total_weight if total_weight > 0 else (1.0 if not skills else 0.0)
+    )
+    self_done = sum(detail.weight * detail.self_ratio for detail in groups)
+    self_coverage = (
+        self_done / total_weight if total_weight > 0 else (1.0 if not skills else 0.0)
     )
 
     canonical_weight = sum(
@@ -367,10 +378,22 @@ async def compute_gaps(
         if critical_metric_weight > 0
         else None
     )
+    critical_self_done = sum(
+        detail.weight * (1.0 if detail.self_satisfied else 0.0)
+        for detail in groups
+        if detail.critical
+    )
+    critical_self = (
+        round(critical_self_done / critical_metric_weight, 3)
+        if critical_metric_weight > 0
+        else None
+    )
     critical_gate = _critical_gate(critical_readiness)
     verified_gate = _critical_gate(critical_verified)
+    self_gate = _critical_gate(critical_self)
     readiness = round(coverage_all * critical_gate, 3)
     verified_readiness = round(verified_coverage * verified_gate, 3)
+    self_readiness = round(self_coverage * self_gate, 3)
 
     evidence_weight = sum(
         detail.weight
@@ -446,6 +469,7 @@ async def compute_gaps(
         confidence=confidence,
         potential_readiness=round(coverage_all, 3),
         verified_readiness=verified_readiness,
+        self_readiness=self_readiness,
         critical_verified=critical_verified,
         evidence_coverage=round(evidence_coverage, 3),
         band=band,
@@ -469,23 +493,33 @@ def _group_detail(group: list[_Calculation]) -> _GroupDetail:
     if logic == "OR":
         potential_ratio = max(calc.potential_ratio for calc in group)
         verified_ratio = max(calc.verified_ratio for calc in group)
+        self_ratio = max(calc.self_ratio for calc in group)
         weight = max(calc.item.weight for calc in group)
         potential_satisfied = any(calc.item.satisfied for calc in group)
         verified_satisfied = any(calc.item.verified_satisfied for calc in group)
+        self_satisfied = any(
+            calc.item.self_level >= calc.item.required_level for calc in group
+        )
         verified_gap = min(calc.item.verified_gap for calc in group)
     elif logic == "AND":
         potential_ratio = min(calc.potential_ratio for calc in group)
         verified_ratio = min(calc.verified_ratio for calc in group)
+        self_ratio = min(calc.self_ratio for calc in group)
         weight = sum(calc.item.weight for calc in group)
         potential_satisfied = all(calc.item.satisfied for calc in group)
         verified_satisfied = all(calc.item.verified_satisfied for calc in group)
+        self_satisfied = all(
+            calc.item.self_level >= calc.item.required_level for calc in group
+        )
         verified_gap = max(calc.item.verified_gap for calc in group)
     else:
         potential_ratio = group[0].potential_ratio
         verified_ratio = group[0].verified_ratio
+        self_ratio = group[0].self_ratio
         weight = group[0].item.weight
         potential_satisfied = group[0].item.satisfied
         verified_satisfied = group[0].item.verified_satisfied
+        self_satisfied = group[0].item.self_level >= group[0].item.required_level
         verified_gap = group[0].item.verified_gap
 
     representative = max(group, key=lambda calc: calc.item.verified_gap).item
@@ -496,8 +530,10 @@ def _group_detail(group: list[_Calculation]) -> _GroupDetail:
         critical=any(calc.item.criticality == "must_have" for calc in group),
         potential_ratio=potential_ratio,
         verified_ratio=verified_ratio,
+        self_ratio=self_ratio,
         potential_satisfied=potential_satisfied,
         verified_satisfied=verified_satisfied,
+        self_satisfied=self_satisfied,
         verified_gap=verified_gap,
         representative=representative,
     )

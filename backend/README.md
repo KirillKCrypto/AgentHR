@@ -50,10 +50,11 @@ docker compose up -d --build    # agenthr-api на http://127.0.0.1:8000
 - `GET /resumes`, `GET /resumes/{id}` — список и карточка резюме;
 - `GET /profile` — профиль знаний: уровень по темам онтологии + навыки вне онтологии;
 - `GET /profile/gaps?vacancy_id=...&resume_id=...` — разрывы, `coverage_all`,
-  `critical_readiness`, `readiness` с критическим гейтом, `readiness_low/high`;
-  `resume_id` опционален: без него берётся активное резюме, с ним готовность
-  считается по выбранному резюме; у темы профиля есть `evidence_type` и
-  `verified_level`;
+  `critical_readiness`, `readiness` с критическим гейтом, `readiness_low/high`,
+  `self_readiness` по выбранному резюме, `verified_readiness` по тестам и
+  интервью; `resume_id` опционален: без него берётся активное резюме, с ним
+  готовность считается по выбранному резюме; у темы профиля есть `evidence_type`
+  и `verified_level`;
 - `POST /plans` — план из слабых и незатронутых тем: разрывы вакансии, слабые ответы
   и непройденные темы последнего интервью, низкий уровень профиля (`vacancy_id` опционален);
   повторный запрос при том же источнике и неизменном профиле возвращает план с `reused=true`;

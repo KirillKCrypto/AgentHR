@@ -1019,6 +1019,13 @@ export interface components {
             /** Vacancy Title */
             vacancy_title?: string | null;
             /**
+             * Resume Id
+             * Format: uuid
+             */
+            resume_id?: string | null;
+            /** Resume Title */
+            resume_title?: string | null;
+            /**
              * Items
              * @default []
              */
@@ -1143,6 +1150,11 @@ export interface components {
              * @description Готовность только по подтверждённым навыкам, 0..1
              */
             verified_readiness?: number | null;
+            /**
+             * Self Readiness
+             * @description Готовность только по выбранному резюме, 0..1
+             */
+            self_readiness?: number | null;
             /**
              * Critical Verified
              * @description Закрытие must_have подтверждёнными навыками, 0..1

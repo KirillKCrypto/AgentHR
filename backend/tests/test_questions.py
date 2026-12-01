@@ -8,7 +8,7 @@ from app.db.session import async_session_factory
 from app.models import Question, Topic
 from app.questions.generator import generate_questions
 from app.questions.quiz import shuffle_options
-from app.services.questions import add_questions, pick_questions
+from app.services.questions import add_questions, pick_questions, quiz_level
 from tests.conftest import ApiUser, SchemaStubProvider
 
 
@@ -17,6 +17,15 @@ async def _topic(session, key: str = "python") -> Topic:
     topic = await session.scalar(select(Topic).where(Topic.key == key))
     assert topic is not None
     return topic
+
+
+def test_quiz_level_caps_easy_questions() -> None:
+    """Высокий балл на простых вопросах не даёт 100 подтверждения."""
+    assert quiz_level(1.0, 5) == 100
+    assert quiz_level(1.0, 3) == 85
+    assert quiz_level(1.0, 2) == 70
+    assert quiz_level(0.5, 1) == 50
+    assert quiz_level(1.0, 0) == 0
 
 
 def test_shuffle_options_keeps_correct_answer() -> None:
@@ -193,7 +202,12 @@ async def test_quiz_api_returns_options_and_grades(api_user: ApiUser) -> None:
     assert result["total"] == len(quiz["questions"])
     assert result["correct_count"] == sum(item["is_correct"] for item in result["items"])
     assert 0 <= result["score"] <= 1
-    assert result["level"] == round(result["score"] * 100)
+    max_correct = max(
+        (item["difficulty"] for item in result["items"] if item["is_correct"]),
+        default=0,
+    )
+    assert result["level"] == quiz_level(result["score"], max_correct)
+    assert result["level"] <= round(result["score"] * 100)
     assert all(item["correct_option"] in range(4) for item in result["items"])
 
     retry = await api_user.client.post(

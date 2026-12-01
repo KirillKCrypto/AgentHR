@@ -367,6 +367,7 @@ def gap_analysis_read(report: GapReport) -> GapAnalysisRead:
         confidence=report.confidence,
         potential_readiness=report.potential_readiness,
         verified_readiness=report.verified_readiness,
+        self_readiness=report.self_readiness,
         critical_verified=report.critical_verified,
         evidence_coverage=report.evidence_coverage,
         band=report.band,

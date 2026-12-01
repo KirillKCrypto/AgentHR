@@ -236,6 +236,9 @@ export default function ProfileSkillsPage() {
 }
 
 function TopicRow({ topic, gap }: { topic: ProfileTopic; gap?: GapItem }) {
+  const reviewOverdue =
+    typeof topic.review_due_at === 'string' &&
+    new Date(topic.review_due_at).getTime() < Date.now()
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
@@ -257,6 +260,14 @@ function TopicRow({ topic, gap }: { topic: ProfileTopic; gap?: GapItem }) {
       <Progress value={topic.proficiency} />
       <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
         <span>источник: {sourceLabel(topic.source)}</span>
+        <span>·</span>
+        <span>уверенность {Math.round(topic.confidence * 100)}%</span>
+        {topic.confidence < 0.6 ? (
+          <>
+            <span>·</span>
+            <Badge variant="outline">низкая уверенность</Badge>
+          </>
+        ) : null}
         {topic.last_assessed ? (
           <>
             <span>·</span>
@@ -266,7 +277,11 @@ function TopicRow({ topic, gap }: { topic: ProfileTopic; gap?: GapItem }) {
         {topic.review_due_at ? (
           <>
             <span>·</span>
-            <span>повторить {formatDate(topic.review_due_at)}</span>
+            {reviewOverdue ? (
+              <Badge variant="destructive">пора повторить</Badge>
+            ) : (
+              <span>повторить {formatDate(topic.review_due_at)}</span>
+            )}
           </>
         ) : null}
       </div>

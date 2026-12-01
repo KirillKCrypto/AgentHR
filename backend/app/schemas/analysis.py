@@ -256,6 +256,9 @@ class GapAnalysisRead(BaseModel):
     verified_readiness: float | None = Field(
         default=None, description="Готовность только по подтверждённым навыкам, 0..1"
     )
+    self_readiness: float | None = Field(
+        default=None, description="Готовность только по выбранному резюме, 0..1"
+    )
     critical_verified: float | None = Field(
         default=None, description="Закрытие must_have подтверждёнными навыками, 0..1"
     )
