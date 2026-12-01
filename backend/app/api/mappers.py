@@ -23,6 +23,7 @@ from app.schemas.interview import (
     InterviewReportTopicRead,
     InterviewSummaryRead,
     InterviewTurnRead,
+    RoadmapRead,
 )
 from app.schemas.plan import PlanItemRead, PlanRead, PlanSummaryRead
 from app.services.gaps import GapReport
@@ -287,6 +288,7 @@ def interview_report_read(report: InterviewReport) -> InterviewReportRead:
         strengths=[_report_topic_read(item) for item in report.strengths],
         improvements=[_report_topic_read(item) for item in report.improvements],
         untouched=[_report_topic_read(item) for item in report.untouched],
+        roadmap=RoadmapRead.model_validate(report.roadmap) if report.roadmap else None,
     )
 
 

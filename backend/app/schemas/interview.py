@@ -89,6 +89,71 @@ class InterviewReportTopicRead(BaseModel):
     missed_points: list[str] = []
 
 
+class RoadmapCourseRead(BaseModel):
+    """Курс или документация в roadmap."""
+
+    title: str
+    provider: str
+    url: str
+    language: str
+    free: bool
+    hours: float
+    level: str
+    format: str
+
+
+class RoadmapItemRead(BaseModel):
+    """Тема roadmap с текущим прогрессом."""
+
+    topic_key: str
+    topic_name: str
+    score: float | None = None
+    target_level: int
+    current_level: int = 0
+    status: str
+    reason: str
+    focus: list[str] = []
+    courses: list[RoadmapCourseRead] = []
+    documentation_url: str | None = None
+    hours_min: int
+    hours_max: int
+    remaining_hours_min: int = 0
+    remaining_hours_max: int = 0
+    success_criteria: str
+
+
+class RoadmapPhaseRead(BaseModel):
+    """Фаза roadmap."""
+
+    key: str
+    title: str
+    goal: str
+    weeks_min: int
+    weeks_max: int
+    items: list[RoadmapItemRead] = []
+
+
+class RoadmapRead(BaseModel):
+    """Roadmap подготовки после интервью."""
+
+    generated_at: datetime | None = None
+    recalculated_at: datetime | None = None
+    target_level: str
+    current_score: float | None = None
+    hours_per_week: int
+    summary: str
+    total_hours_min: int
+    total_hours_max: int
+    remaining_hours_min: int = 0
+    remaining_hours_max: int = 0
+    remaining_weeks_min: int = 0
+    remaining_weeks_max: int = 0
+    progress_done: int = 0
+    progress_total: int = 0
+    next_action: str
+    phases: list[RoadmapPhaseRead] = []
+
+
 class InterviewReportRead(BaseModel):
     """Итоги завершённого интервью."""
 
@@ -107,6 +172,7 @@ class InterviewReportRead(BaseModel):
     strengths: list[InterviewReportTopicRead] = []
     improvements: list[InterviewReportTopicRead] = []
     untouched: list[InterviewReportTopicRead] = []
+    roadmap: RoadmapRead | None = None
 
 
 class InterviewAnswerRequest(BaseModel):

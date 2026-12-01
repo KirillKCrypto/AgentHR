@@ -11,6 +11,7 @@ import {
   type InterviewReportTopicRead,
 } from '@/api/client'
 import { CreatePlanButton } from '@/components/CreatePlanButton'
+import { Roadmap } from '@/components/Roadmap'
 import { StartInterviewButton } from '@/components/StartInterviewButton'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -147,6 +148,8 @@ export default function ReportPage() {
           </div>
         </CardContent>
       </Card>
+
+      {report.roadmap ? <Roadmap roadmap={report.roadmap} /> : null}
 
       {Object.keys(report.dimensions).length > 0 ? (
         <Card>

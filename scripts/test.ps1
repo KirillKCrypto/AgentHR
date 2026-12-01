@@ -19,8 +19,11 @@ if ($exists -ne "1") {
 }
 
 Push-Location (Join-Path $root "backend")
+$previousUnpooled = $env:DATABASE_URL_UNPOOLED
 try {
     $env:DATABASE_URL = $databaseUrl
+    # Alembic предпочитает unpooled URL: для тестов он тоже должен указывать на agenthr_test.
+    $env:DATABASE_URL_UNPOOLED = $databaseUrl
     $migrationOutput = & uv run alembic upgrade head 2>&1
     if ($LASTEXITCODE -ne 0) {
         $migrationOutput | Write-Host
@@ -30,5 +33,6 @@ try {
     exit $LASTEXITCODE
 }
 finally {
+    $env:DATABASE_URL_UNPOOLED = $previousUnpooled
     Pop-Location
 }

@@ -7,6 +7,8 @@ os.environ.setdefault(
     "DATABASE_URL",
     "postgresql+asyncpg://agenthr:agenthr@localhost:5433/agenthr_test",
 )
+# Alembic предпочитает unpooled URL; в тестах он обязан указывать на тестовую БД.
+os.environ["DATABASE_URL_UNPOOLED"] = os.environ["DATABASE_URL"]
 
 from collections.abc import AsyncGenerator, AsyncIterator, Sequence
 from dataclasses import dataclass, field

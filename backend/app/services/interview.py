@@ -27,6 +27,7 @@ from app.services.learning_topics import NON_LEARNING_TOPIC_KEYS
 from app.services.profile import weighted_estimate
 from app.services.questions import add_questions, pick_questions
 from app.services.review import next_review
+from app.services.roadmap import build_roadmap_snapshot, roadmap_for_report
 from app.services.vacancy_level import level_band, resolve_vacancy_level
 
 logger = logging.getLogger(__name__)
@@ -228,6 +229,7 @@ class InterviewReport:
     strengths: tuple[ReportTopic, ...]
     improvements: tuple[ReportTopic, ...]
     untouched: tuple[ReportTopic, ...]
+    roadmap: dict[str, Any] | None = None
 
 
 async def create_interview(
@@ -452,6 +454,7 @@ async def build_report(
         previous_query.order_by(InterviewSession.finished_at.desc()).limit(1)
     )
     previous_score = previous.score if previous is not None else None
+    roadmap = await roadmap_for_report(session, user_id, interview)
 
     return InterviewReport(
         interview_id=interview.id,
@@ -473,6 +476,7 @@ async def build_report(
         strengths=tuple(strengths),
         improvements=tuple(improvements),
         untouched=tuple(untouched),
+        roadmap=roadmap,
     )
 
 
@@ -902,6 +906,10 @@ async def _finish(session: AsyncSession, interview: InterviewSession) -> None:
                 "score": round(topic_score),
             },
         ][-10:]
+
+    await session.flush()
+    interview.roadmap_snapshot = await build_roadmap_snapshot(session, interview)
+    interview.roadmap_generated_at = datetime.now(UTC)
 
 
 def _snapshot(

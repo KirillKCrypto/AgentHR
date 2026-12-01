@@ -1,0 +1,443 @@
+"""Roadmap подготовки после интервью.
+
+Снимок строится при завершении интервью. При каждом открытии отчёта
+поверх снимка накладывается текущий подтверждённый уровень и результаты
+тестов: темы получают статус done/in_progress/stale, а оставшиеся часы
+пересчитываются. Исходный анализ ответов и подобранные курсы не меняются.
+"""
+
+import json
+import math
+import uuid
+from datetime import UTC, datetime
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import (
+    InterviewSession,
+    InterviewTurn,
+    Topic,
+    UserSkillState,
+    Vacancy,
+    VacancySkill,
+)
+from app.services.learning_topics import NON_LEARNING_TOPIC_KEYS
+
+CATALOG_PATH = Path(__file__).resolve().parents[1] / "data" / "courses.json"
+HOURS_PER_WEEK = 6
+SNAPSHOT_VERSION = 1
+MAX_FIRST_PHASE_ITEMS = 3
+
+_PHASE_META = {
+    "must_have": (
+        "Закрыть обязательное",
+        "Сначала требования must_have, которые блокируют подтверждённую готовность.",
+    ),
+    "weak": (
+        "Подтянуть слабые темы",
+        "Остальные темы с оценкой ниже 70 и высоким весом в вакансии.",
+    ),
+    "coverage": (
+        "Расширить покрытие",
+        "Незатронутые темы вакансии и требования с меньшим весом.",
+    ),
+    "verify": (
+        "Проверить прогресс",
+        "Повторные тесты и интервью после закрытия тем.",
+    ),
+}
+
+
+@lru_cache(maxsize=1)
+def load_catalog() -> dict[str, list[dict[str, Any]]]:
+    """Читает каталог курсов и отбрасывает некорректные записи."""
+    try:
+        raw = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    catalog: dict[str, list[dict[str, Any]]] = {}
+    for key, entries in raw.items():
+        if not isinstance(entries, list):
+            continue
+        valid = [item for item in entries if _valid_course(item)]
+        if valid:
+            catalog[str(key)] = valid
+    return catalog
+
+
+def _valid_course(value: Any) -> bool:
+    """Минимальная проверка записи каталога."""
+    if not isinstance(value, dict):
+        return False
+    return (
+        isinstance(value.get("title"), str)
+        and isinstance(value.get("provider"), str)
+        and isinstance(value.get("url"), str)
+        and value["url"].startswith(("https://", "http://"))
+        and value.get("language") in {"ru", "en"}
+        and isinstance(value.get("free"), bool)
+        and isinstance(value.get("hours"), (int, float))
+        and value.get("level") in {"beginner", "middle", "advanced"}
+        and value.get("format") in {"course", "docs", "book"}
+    )
+
+
+def _target_level(vacancy_level: str | None, score: float | None) -> str:
+    if vacancy_level:
+        return vacancy_level
+    value = score or 0
+    if value < 45:
+        return "junior"
+    if value < 70:
+        return "middle"
+    if value < 85:
+        return "senior"
+    return "lead"
+
+
+def _course_level(score: float | None) -> str:
+    value = score or 0
+    if value < 40:
+        return "beginner"
+    if value <= 70:
+        return "middle"
+    return "advanced"
+
+
+def _select_courses(topic_key: str, score: float | None) -> tuple[list[dict[str, Any]], str | None]:
+    """Подбирает до двух курсов под уровень темы."""
+    entries = load_catalog().get(topic_key, [])
+    if not entries:
+        return [], None
+    level = _course_level(score)
+    matched = [item for item in entries if item["level"] == level]
+    selected = (matched or entries)[:2]
+    docs = next(
+        (item["url"] for item in entries if item.get("format") == "docs"),
+        None,
+    )
+    return selected, docs
+
+
+def _clean_points(values: Any) -> list[str]:
+    if not isinstance(values, list):
+        return []
+    return [str(value).strip() for value in values if str(value).strip()]
+
+
+def _priority(
+    score: float | None,
+    missed_count: int,
+    weight: float,
+    max_weight: float,
+    criticality: str,
+) -> float:
+    missed_ratio = min(1.0, missed_count / 5)
+    weight_ratio = weight / max_weight if max_weight > 0 else 0.0
+    critical_bonus = 1.0 if criticality == "must_have" else 0.5
+    return round(
+        0.40 * (100 - (score or 0)) / 100
+        + 0.20 * missed_ratio
+        + 0.25 * weight_ratio
+        + 0.15 * critical_bonus,
+        4,
+    )
+
+
+def _hours_for_topic(courses: list[dict[str, Any]]) -> tuple[int, int]:
+    hours = [
+        float(item["hours"])
+        for item in courses
+        if item.get("format") == "course"
+    ]
+    if not hours:
+        return 4, 6
+    return max(2, round(min(hours) * 1.1)), max(4, round(max(hours) + 2))
+
+
+async def build_roadmap_snapshot(
+    session: AsyncSession,
+    interview: InterviewSession,
+) -> dict[str, Any]:
+    """Собирает неизменяемый снимок roadmap на момент завершения интервью."""
+    rows = (
+        await session.execute(
+            select(InterviewTurn, Topic)
+            .join(Topic, Topic.id == InterviewTurn.topic_id)
+            .where(InterviewTurn.session_id == interview.id)
+            .order_by(InterviewTurn.position)
+        )
+    ).all()
+
+    topic_data: dict[str, dict[str, Any]] = {}
+    for turn, topic in rows:
+        if turn.status != "answered" or turn.score is None:
+            continue
+        entry = topic_data.setdefault(
+            topic.key,
+            {
+                "topic_key": topic.key,
+                "topic_name": topic.name,
+                "scores": [],
+                "missed": set(),
+            },
+        )
+        entry["scores"].append(float(turn.score))
+        entry["missed"].update(_clean_points(turn.missed_points))
+
+    skill_by_key: dict[str, VacancySkill] = {}
+    vacancy = None
+    if interview.vacancy_id is not None:
+        vacancy = await session.get(Vacancy, interview.vacancy_id)
+        skill_rows = (
+            await session.execute(
+                select(VacancySkill, Topic)
+                .join(Topic, Topic.id == VacancySkill.topic_id)
+                .where(VacancySkill.vacancy_id == interview.vacancy_id)
+            )
+        ).all()
+        for skill, topic in skill_rows:
+            if topic.key not in NON_LEARNING_TOPIC_KEYS:
+                skill_by_key[topic.key] = skill
+
+    # Незатронутые темы вакансии: они тоже должны попасть в roadmap.
+    for topic_key, skill in skill_by_key.items():
+        if topic_key not in topic_data:
+            topic = await session.scalar(select(Topic).where(Topic.key == topic_key))
+            if topic is not None:
+                topic_data[topic_key] = {
+                    "topic_key": topic.key,
+                    "topic_name": topic.name,
+                    "scores": [],
+                    "missed": set(),
+                }
+
+    max_weight = max((skill.weight for skill in skill_by_key.values()), default=1.0)
+    items: list[dict[str, Any]] = []
+    strengths: list[str] = []
+    for entry in topic_data.values():
+        score = (
+            sum(entry["scores"]) / len(entry["scores"])
+            if entry["scores"]
+            else None
+        )
+        if score is not None and score >= 70:
+            strengths.append(entry["topic_name"])
+            continue
+        skill = skill_by_key.get(entry["topic_key"])
+        required = skill.required_level if skill is not None else 70
+        criticality = skill.criticality if skill is not None else "must_have"
+        weight = skill.weight if skill is not None else 1.0
+        missed = sorted(entry["missed"])
+        courses, documentation = _select_courses(entry["topic_key"], score)
+        hours_min, hours_max = _hours_for_topic(courses)
+        if missed:
+            reason = "Упущено: " + "; ".join(missed[:3])
+        elif score is None:
+            reason = "Тема не проверялась в интервью."
+        else:
+            reason = "Оценка ниже целевого уровня."
+        focus = missed[:3] or [
+            "Повторить ключевые понятия темы",
+            "Разобрать типовые вопросы",
+            "Пройти тест и подтвердить уровень",
+        ]
+        phase = (
+            "must_have"
+            if criticality == "must_have"
+            else ("coverage" if score is None else "weak")
+        )
+        items.append(
+            {
+                "topic_key": entry["topic_key"],
+                "topic_name": entry["topic_name"],
+                "score": round(score, 1) if score is not None else None,
+                "target_level": max(70, required),
+                "reason": reason,
+                "focus": focus,
+                "courses": courses,
+                "documentation_url": documentation,
+                "hours_min": hours_min,
+                "hours_max": hours_max,
+                "priority": _priority(score, len(missed), weight, max_weight, criticality),
+                "phase": phase,
+                "success_criteria": f"Тест не ниже 70 и подтверждённый уровень не ниже {max(70, required)}.",
+            }
+        )
+
+    items.sort(key=lambda item: item["priority"], reverse=True)
+    first_phase = [item for item in items if item["phase"] == "must_have"]
+    overflow = first_phase[MAX_FIRST_PHASE_ITEMS:]
+    for item in overflow:
+        item["phase"] = "weak"
+    first_phase = first_phase[:MAX_FIRST_PHASE_ITEMS]
+
+    phase_items = {
+        "must_have": first_phase,
+        "weak": [item for item in items if item["phase"] == "weak"],
+        "coverage": [item for item in items if item["phase"] == "coverage"],
+    }
+    phases: list[dict[str, Any]] = []
+    for key in ("must_have", "weak", "coverage"):
+        phase_entries = phase_items[key]
+        if not phase_entries:
+            continue
+        hours_min = sum(item["hours_min"] for item in phase_entries)
+        hours_max = sum(item["hours_max"] for item in phase_entries)
+        title, goal = _PHASE_META[key]
+        phases.append(
+            {
+                "key": key,
+                "title": title,
+                "goal": goal,
+                "weeks_min": max(1, math.ceil(hours_min / HOURS_PER_WEEK)),
+                "weeks_max": max(1, math.ceil(hours_max / HOURS_PER_WEEK)),
+                "items": phase_entries,
+            }
+        )
+    if items:
+        phases.append(
+            {
+                "key": "verify",
+                "title": _PHASE_META["verify"][0],
+                "goal": _PHASE_META["verify"][1],
+                "weeks_min": 1,
+                "weeks_max": 1,
+                "items": [],
+            }
+        )
+
+    total_min = sum(item["hours_min"] for item in items)
+    total_max = sum(item["hours_max"] for item in items)
+    target = _target_level(vacancy.level if vacancy is not None else None, interview.score)
+    weak_names = [item["topic_name"] for item in items[:4]]
+    summary_parts = [f"Итог интервью: {round(interview.score or 0)}/100."]
+    if strengths:
+        summary_parts.append("Сильные темы: " + ", ".join(strengths[:4]) + ".")
+    if weak_names:
+        summary_parts.append("Подтянуть: " + ", ".join(weak_names) + ".")
+    summary_parts.append(
+        f"План примерно на {total_min}–{total_max} часов и "
+        f"{max(1, math.ceil(total_max / HOURS_PER_WEEK))} недель по "
+        f"{HOURS_PER_WEEK} часов."
+    )
+
+    return {
+        "version": SNAPSHOT_VERSION,
+        "generated_at": datetime.now(UTC).isoformat(),
+        "target_level": target,
+        "current_score": interview.score,
+        "hours_per_week": HOURS_PER_WEEK,
+        "summary": " ".join(summary_parts),
+        "total_hours_min": total_min,
+        "total_hours_max": total_max,
+        "phases": phases,
+    }
+
+
+async def roadmap_for_report(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    interview: InterviewSession,
+) -> dict[str, Any]:
+    """Возвращает снимок roadmap с текущим прогрессом."""
+    snapshot = interview.roadmap_snapshot
+    if not isinstance(snapshot, dict) or "version" not in snapshot:
+        snapshot = await build_roadmap_snapshot(session, interview)
+        interview.roadmap_snapshot = snapshot
+        interview.roadmap_generated_at = datetime.now(UTC)
+        await session.commit()
+
+    states = {
+        state.topic_id: state
+        for state in (
+            await session.scalars(select(UserSkillState).where(UserSkillState.user_id == user_id))
+        ).all()
+    }
+    topic_ids = {
+        topic.key: topic.id
+        for topic in (
+            await session.scalars(
+                select(Topic).where(
+                    Topic.key.in_(
+                        [
+                            item["topic_key"]
+                            for phase in snapshot.get("phases", [])
+                            for item in phase.get("items", [])
+                        ]
+                    )
+                )
+            )
+        ).all()
+    }
+    now = datetime.now(UTC)
+    phases: list[dict[str, Any]] = []
+    done = 0
+    remaining_min = 0
+    remaining_max = 0
+    total = 0
+    next_action: str | None = None
+    for phase in snapshot.get("phases", []):
+        phase_items: list[dict[str, Any]] = []
+        for source in phase.get("items", []):
+            item = dict(source)
+            topic_id = topic_ids.get(item["topic_key"])
+            state = states.get(topic_id) if topic_id is not None else None
+            current = state.verified_level if state is not None else 0
+            current = current or 0
+            target = int(item.get("target_level", 70))
+            stale = bool(
+                state is not None
+                and state.review_due_at is not None
+                and state.review_due_at < now
+                and current < target
+            )
+            if current >= target:
+                status = "done"
+                done += 1
+            elif stale:
+                status = "stale"
+            elif current > 0:
+                status = "in_progress"
+            else:
+                status = "not_started"
+            item["current_level"] = current
+            item["status"] = status
+            item["remaining_hours_min"] = 0 if status == "done" else item["hours_min"]
+            item["remaining_hours_max"] = 0 if status == "done" else item["hours_max"]
+            remaining_min += item["remaining_hours_min"]
+            remaining_max += item["remaining_hours_max"]
+            total += 1
+            if status != "done" and next_action is None:
+                next_action = (
+                    f"{item['topic_name']}: текущий уровень {current}, цель {target}."
+                )
+            phase_items.append(item)
+        if phase_items or phase.get("key") == "verify":
+            updated = dict(phase)
+            updated["items"] = phase_items
+            phases.append(updated)
+
+    if next_action is None:
+        next_action = "Все темы roadmap закрыты. Повторите интервью, чтобы подтвердить прогресс."
+
+    return {
+        **snapshot,
+        "recalculated_at": now.isoformat(),
+        "phases": phases,
+        "progress_done": done,
+        "progress_total": total,
+        "remaining_hours_min": remaining_min,
+        "remaining_hours_max": remaining_max,
+        "remaining_weeks_min": max(1, math.ceil(remaining_min / HOURS_PER_WEEK))
+        if total
+        else 0,
+        "remaining_weeks_max": max(1, math.ceil(remaining_max / HOURS_PER_WEEK))
+        if total
+        else 0,
+        "next_action": next_action,
+    }

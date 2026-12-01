@@ -1,0 +1,640 @@
+{
+  "python": [
+    {
+      "title": "Программирование на Python",
+      "provider": "Stepik",
+      "url": "https://stepik.org/course/67",
+      "language": "ru",
+      "free": true,
+      "hours": 20,
+      "level": "beginner",
+      "format": "course"
+    },
+    {
+      "title": "Python for Everybody",
+      "provider": "Coursera",
+      "url": "https://www.coursera.org/specializations/python",
+      "language": "en",
+      "free": false,
+      "hours": 60,
+      "level": "beginner",
+      "format": "course"
+    }
+  ],
+  "sql": [
+    {
+      "title": "Интерактивный тренажёр по SQL",
+      "provider": "Stepik",
+      "url": "https://stepik.org/course/63054",
+      "language": "ru",
+      "free": true,
+      "hours": 15,
+      "level": "beginner",
+      "format": "course"
+    },
+    {
+      "title": "SQLBolt",
+      "provider": "SQLBolt",
+      "url": "https://sqlbolt.com",
+      "language": "en",
+      "free": true,
+      "hours": 4,
+      "level": "beginner",
+      "format": "course"
+    }
+  ],
+  "postgresql": [
+    {
+      "title": "PostgreSQL Tutorial",
+      "provider": "PostgreSQL Tutorial",
+      "url": "https://www.postgresqltutorial.com",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "course"
+    },
+    {
+      "title": "PostgreSQL Documentation",
+      "provider": "PostgreSQL",
+      "url": "https://www.postgresql.org/docs/current/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "docker": [
+    {
+      "title": "Docker Get Started",
+      "provider": "Docker",
+      "url": "https://docs.docker.com/get-started/",
+      "language": "en",
+      "free": true,
+      "hours": 5,
+      "level": "beginner",
+      "format": "course"
+    },
+    {
+      "title": "Docker Curriculum",
+      "provider": "Docker Curriculum",
+      "url": "https://docker-curriculum.com",
+      "language": "en",
+      "free": true,
+      "hours": 6,
+      "level": "middle",
+      "format": "course"
+    }
+  ],
+  "kubernetes": [
+    {
+      "title": "Kubernetes Basics",
+      "provider": "Kubernetes",
+      "url": "https://kubernetes.io/docs/tutorials/kubernetes-basics/",
+      "language": "en",
+      "free": true,
+      "hours": 6,
+      "level": "beginner",
+      "format": "course"
+    }
+  ],
+  "git": [
+    {
+      "title": "Pro Git",
+      "provider": "Git SCM",
+      "url": "https://git-scm.com/book/ru/v2",
+      "language": "ru",
+      "free": true,
+      "hours": 12,
+      "level": "beginner",
+      "format": "book"
+    },
+    {
+      "title": "Learn Git Branching",
+      "provider": "Learn Git Branching",
+      "url": "https://learngitbranching.js.org/?locale=ru_RU",
+      "language": "ru",
+      "free": true,
+      "hours": 4,
+      "level": "middle",
+      "format": "course"
+    }
+  ],
+  "linux": [
+    {
+      "title": "Linux Journey",
+      "provider": "Linux Journey",
+      "url": "https://linuxjourney.com",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "beginner",
+      "format": "course"
+    },
+    {
+      "title": "Введение в Linux",
+      "provider": "Stepik",
+      "url": "https://stepik.org/course/73",
+      "language": "ru",
+      "free": true,
+      "hours": 20,
+      "level": "beginner",
+      "format": "course"
+    }
+  ],
+  "fastapi": [
+    {
+      "title": "FastAPI Tutorial",
+      "provider": "FastAPI",
+      "url": "https://fastapi.tiangolo.com/tutorial/",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "django": [
+    {
+      "title": "Django Tutorial",
+      "provider": "Django",
+      "url": "https://docs.djangoproject.com/en/stable/intro/tutorial01/",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "beginner",
+      "format": "docs"
+    },
+    {
+      "title": "Django Girls Tutorial",
+      "provider": "Django Girls",
+      "url": "https://tutorial.djangogirls.org/ru/",
+      "language": "ru",
+      "free": true,
+      "hours": 8,
+      "level": "beginner",
+      "format": "course"
+    }
+  ],
+  "react": [
+    {
+      "title": "Learn React",
+      "provider": "React",
+      "url": "https://react.dev/learn",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "javascript": [
+    {
+      "title": "Современный учебник JavaScript",
+      "provider": "javascript.info",
+      "url": "https://javascript.info",
+      "language": "ru",
+      "free": true,
+      "hours": 30,
+      "level": "middle",
+      "format": "book"
+    },
+    {
+      "title": "JavaScript Guide",
+      "provider": "MDN",
+      "url": "https://developer.mozilla.org/ru/docs/Web/JavaScript",
+      "language": "ru",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "typescript": [
+    {
+      "title": "TypeScript Handbook",
+      "provider": "TypeScript",
+      "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "java": [
+    {
+      "title": "Java Tutorials",
+      "provider": "Oracle",
+      "url": "https://dev.java/learn/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "beginner",
+      "format": "docs"
+    }
+  ],
+  "cpp": [
+    {
+      "title": "Learn C++",
+      "provider": "LearnCpp",
+      "url": "https://www.learncpp.com",
+      "language": "en",
+      "free": true,
+      "hours": 30,
+      "level": "beginner",
+      "format": "course"
+    },
+    {
+      "title": "cppreference",
+      "provider": "cppreference",
+      "url": "https://en.cppreference.com/w/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "advanced",
+      "format": "docs"
+    }
+  ],
+  "csharp": [
+    {
+      "title": "C# documentation",
+      "provider": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/dotnet/csharp/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "beginner",
+      "format": "docs"
+    }
+  ],
+  "algorithms": [
+    {
+      "title": "Алгоритмы: теория и практика",
+      "provider": "Stepik",
+      "url": "https://stepik.org/course/217",
+      "language": "ru",
+      "free": true,
+      "hours": 30,
+      "level": "middle",
+      "format": "course"
+    },
+    {
+      "title": "Algorithms, Part I",
+      "provider": "Coursera",
+      "url": "https://www.coursera.org/learn/algorithms-part1",
+      "language": "en",
+      "free": false,
+      "hours": 40,
+      "level": "middle",
+      "format": "course"
+    }
+  ],
+  "oop": [
+    {
+      "title": "Паттерны проектирования",
+      "provider": "Refactoring Guru",
+      "url": "https://refactoring.guru/ru/design-patterns",
+      "language": "ru",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "book"
+    }
+  ],
+  "system_design": [
+    {
+      "title": "System Design Primer",
+      "provider": "GitHub",
+      "url": "https://github.com/donnemartin/system-design-primer",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "course"
+    },
+    {
+      "title": "Grokking System Design",
+      "provider": "Educative",
+      "url": "https://www.educative.io/courses/grokking-modern-system-design-interview-for-engineers-managers",
+      "language": "en",
+      "free": false,
+      "hours": 20,
+      "level": "middle",
+      "format": "course"
+    }
+  ],
+  "microservices": [
+    {
+      "title": "Microservices.io",
+      "provider": "Microservices.io",
+      "url": "https://microservices.io",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "middle",
+      "format": "docs"
+    },
+    {
+      "title": "Microservice architecture",
+      "provider": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/azure/architecture/microservices/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "kafka": [
+    {
+      "title": "Apache Kafka Documentation",
+      "provider": "Apache Kafka",
+      "url": "https://kafka.apache.org/documentation/",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs"
+    },
+    {
+      "title": "Apache Kafka 101",
+      "provider": "Confluent",
+      "url": "https://developer.confluent.io/courses/apache-kafka/events/",
+      "language": "en",
+      "free": true,
+      "hours": 6,
+      "level": "beginner",
+      "format": "course"
+    }
+  ],
+  "redis": [
+    {
+      "title": "Redis Documentation",
+      "provider": "Redis",
+      "url": "https://redis.io/docs/latest/",
+      "language": "en",
+      "free": true,
+      "hours": 6,
+      "level": "middle",
+      "format": "docs"
+    },
+    {
+      "title": "Redis University",
+      "provider": "Redis",
+      "url": "https://university.redis.io/",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "middle",
+      "format": "course"
+    }
+  ],
+  "mongodb": [
+    {
+      "title": "MongoDB Learn",
+      "provider": "MongoDB",
+      "url": "https://learn.mongodb.com",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "beginner",
+      "format": "course"
+    },
+    {
+      "title": "MongoDB Manual",
+      "provider": "MongoDB",
+      "url": "https://www.mongodb.com/docs/manual/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "ml": [
+    {
+      "title": "Machine Learning Specialization",
+      "provider": "Coursera",
+      "url": "https://www.coursera.org/specializations/machine-learning-introduction",
+      "language": "en",
+      "free": false,
+      "hours": 60,
+      "level": "beginner",
+      "format": "course"
+    }
+  ],
+  "deep_learning": [
+    {
+      "title": "Practical Deep Learning for Coders",
+      "provider": "fast.ai",
+      "url": "https://course.fast.ai",
+      "language": "en",
+      "free": true,
+      "hours": 30,
+      "level": "middle",
+      "format": "course"
+    },
+    {
+      "title": "Deep Learning Book",
+      "provider": "MIT Press",
+      "url": "https://www.deeplearningbook.org",
+      "language": "en",
+      "free": true,
+      "hours": 40,
+      "level": "advanced",
+      "format": "book"
+    }
+  ],
+  "nlp": [
+    {
+      "title": "Hugging Face NLP Course",
+      "provider": "Hugging Face",
+      "url": "https://huggingface.co/learn/nlp-course",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "course"
+    }
+  ],
+  "pandas": [
+    {
+      "title": "Pandas",
+      "provider": "Kaggle Learn",
+      "url": "https://www.kaggle.com/learn/pandas",
+      "language": "en",
+      "free": true,
+      "hours": 5,
+      "level": "beginner",
+      "format": "course"
+    },
+    {
+      "title": "Pandas User Guide",
+      "provider": "Pandas",
+      "url": "https://pandas.pydata.org/docs/user_guide/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "numpy": [
+    {
+      "title": "NumPy Quickstart",
+      "provider": "NumPy",
+      "url": "https://numpy.org/doc/stable/user/quickstart.html",
+      "language": "en",
+      "free": true,
+      "hours": 3,
+      "level": "beginner",
+      "format": "docs"
+    }
+  ],
+  "sklearn": [
+    {
+      "title": "scikit-learn User Guide",
+      "provider": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/user_guide.html",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "pytorch": [
+    {
+      "title": "PyTorch Tutorials",
+      "provider": "PyTorch",
+      "url": "https://pytorch.org/tutorials/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "course"
+    }
+  ],
+  "tensorflow": [
+    {
+      "title": "TensorFlow Tutorials",
+      "provider": "TensorFlow",
+      "url": "https://www.tensorflow.org/tutorials",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "course"
+    }
+  ],
+  "statistics": [
+    {
+      "title": "Statistics and Probability",
+      "provider": "Khan Academy",
+      "url": "https://www.khanacademy.org/math/statistics-probability",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "beginner",
+      "format": "course"
+    }
+  ],
+  "data_analysis": [
+    {
+      "title": "Data Analysis",
+      "provider": "Kaggle Learn",
+      "url": "https://www.kaggle.com/learn/data-analysis",
+      "language": "en",
+      "free": true,
+      "hours": 5,
+      "level": "beginner",
+      "format": "course"
+    }
+  ],
+  "data_engineering": [
+    {
+      "title": "Data Engineering Zoomcamp",
+      "provider": "DataTalksClub",
+      "url": "https://github.com/DataTalksClub/data-engineering-zoomcamp",
+      "language": "en",
+      "free": true,
+      "hours": 60,
+      "level": "middle",
+      "format": "course"
+    }
+  ],
+  "cicd": [
+    {
+      "title": "GitHub Actions Documentation",
+      "provider": "GitHub",
+      "url": "https://docs.github.com/en/actions",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "testing": [
+    {
+      "title": "pytest Documentation",
+      "provider": "pytest",
+      "url": "https://docs.pytest.org/en/stable/",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "html": [
+    {
+      "title": "HTML Guide",
+      "provider": "MDN",
+      "url": "https://developer.mozilla.org/ru/docs/Web/HTML",
+      "language": "ru",
+      "free": true,
+      "hours": 15,
+      "level": "beginner",
+      "format": "docs"
+    }
+  ],
+  "css": [
+    {
+      "title": "CSS Guide",
+      "provider": "MDN",
+      "url": "https://developer.mozilla.org/ru/docs/Web/CSS",
+      "language": "ru",
+      "free": true,
+      "hours": 15,
+      "level": "beginner",
+      "format": "docs"
+    }
+  ],
+  "nodejs": [
+    {
+      "title": "Learn Node.js",
+      "provider": "Node.js",
+      "url": "https://nodejs.org/en/learn",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs"
+    }
+  ],
+  "swift": [
+    {
+      "title": "The Swift Programming Language",
+      "provider": "Apple",
+      "url": "https://docs.swift.org/swift-book/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "beginner",
+      "format": "book"
+    }
+  ]
+}

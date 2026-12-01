@@ -73,8 +73,9 @@ docker compose up -d --build    # agenthr-api на http://127.0.0.1:8000
   дедлайн (по умолчанию 5 минут), `answer_mode` — текст или голос; после дедлайна ответ
   отклоняется, таймаут фиксируется;
 - `GET /interviews`, `GET /interviews/{id}` — история и карточка интервью;
-- `GET /interviews/{id}/report` — итоги завершённого интервью: сильные темы, что подтянуть
-  и незатронутые темы вакансии;
+- `GET /interviews/{id}/report` — итоги завершённого интервью: сильные темы, что подтянуть,
+  незатронутые темы вакансии и `roadmap`: снимок плана на момент интервью, фазы, курсы,
+  часы и живой прогресс по текущим подтверждённым уровням;
 - `POST /interviews/{id}/answers` — ответ и LLM-оценка;
 - `POST /interviews/{id}/answers/stream` - то же, фидбек отдаётся SSE-потоком;
 - `POST /transcriptions` — голосовой ввод: multipart `file`, `interview_id`, `turn_id`;

@@ -3,8 +3,10 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+from sqlalchemy import select
+
 from app.db.session import async_session_factory
-from app.models import InterviewSession, InterviewTurn
+from app.models import InterviewSession, InterviewTurn, Topic, UserSkillState
 from app.services.interview import _difficulties_for_level, _verdict_for
 from app.services.vacancy_level import normalize_level
 from tests.conftest import ApiUser
@@ -457,6 +459,57 @@ async def test_interview_report_marks_weak_topics(api_user: ApiUser) -> None:
     assert body["improvements"]
     assert body["improvements"][0]["score"] == 40
     assert "индексы" in body["improvements"][0]["missed_points"]
+
+    roadmap = body["roadmap"]
+    assert roadmap is not None
+    assert roadmap["hours_per_week"] == 6
+    assert roadmap["target_level"] == "middle"
+    assert roadmap["phases"]
+    python_item = next(
+        item
+        for phase in roadmap["phases"]
+        for item in phase["items"]
+        if item["topic_key"] == "python"
+    )
+    assert python_item["status"] == "in_progress"
+    assert python_item["current_level"] == 40
+    assert python_item["courses"]
+    assert python_item["remaining_hours_min"] > 0
+    assert "40" in roadmap["summary"]
+
+    async with async_session_factory() as session:
+        stored = await session.get(InterviewSession, UUID(final["id"]))
+        assert stored is not None
+        assert stored.roadmap_snapshot is not None
+        assert stored.roadmap_generated_at is not None
+
+    async with async_session_factory() as session:
+        topic = await session.scalar(select(Topic).where(Topic.key == "python"))
+        state = await session.scalar(
+            select(UserSkillState).where(
+                UserSkillState.user_id == api_user.user_id,
+                UserSkillState.topic_id == topic.id,
+            )
+        )
+        state.verified_level = 80
+        state.review_due_at = datetime.now(UTC) + timedelta(days=30)
+        await session.commit()
+
+    updated = await api_user.client.get(
+        f"/interviews/{final['id']}/report",
+        headers=api_user.headers,
+    )
+    updated_body = updated.json()
+    updated_item = next(
+        item
+        for phase in updated_body["roadmap"]["phases"]
+        for item in phase["items"]
+        if item["topic_key"] == "python"
+    )
+    assert updated_item["status"] == "done"
+    assert updated_item["current_level"] == 80
+    assert updated_item["remaining_hours_min"] == 0
+    assert updated_body["roadmap"]["progress_done"] >= 1
 
 
 async def test_interview_stream_returns_events(api_user: ApiUser) -> None:

@@ -1523,6 +1523,64 @@ export interface components {
              * @default []
              */
             untouched: components["schemas"]["InterviewReportTopicRead"][];
+            roadmap?: components["schemas"]["RoadmapRead"] | null;
+        };
+        /** RoadmapCourseRead */
+        RoadmapCourseRead: {
+            title: string;
+            provider: string;
+            url: string;
+            language: string;
+            free: boolean;
+            hours: number;
+            level: string;
+            format: string;
+        };
+        /** RoadmapItemRead */
+        RoadmapItemRead: {
+            topic_key: string;
+            topic_name: string;
+            score?: number | null;
+            target_level: number;
+            current_level: number;
+            status: string;
+            reason: string;
+            focus: string[];
+            courses: components["schemas"]["RoadmapCourseRead"][];
+            documentation_url?: string | null;
+            hours_min: number;
+            hours_max: number;
+            remaining_hours_min: number;
+            remaining_hours_max: number;
+            success_criteria: string;
+        };
+        /** RoadmapPhaseRead */
+        RoadmapPhaseRead: {
+            key: string;
+            title: string;
+            goal: string;
+            weeks_min: number;
+            weeks_max: number;
+            items: components["schemas"]["RoadmapItemRead"][];
+        };
+        /** RoadmapRead */
+        RoadmapRead: {
+            generated_at?: string | null;
+            recalculated_at?: string | null;
+            target_level: string;
+            current_score?: number | null;
+            hours_per_week: number;
+            summary: string;
+            total_hours_min: number;
+            total_hours_max: number;
+            remaining_hours_min: number;
+            remaining_hours_max: number;
+            remaining_weeks_min: number;
+            remaining_weeks_max: number;
+            progress_done: number;
+            progress_total: number;
+            next_action: string;
+            phases: components["schemas"]["RoadmapPhaseRead"][];
         };
         /**
          * InterviewReportTopicRead

@@ -59,6 +59,11 @@ class InterviewSession(Base):
     topic_plan: Mapped[list[Any]] = mapped_column(
         JSONB, default=list, server_default=text("'[]'::jsonb")
     )
+    # Снимок roadmap на момент завершения интервью; прогресс накладывается при чтении.
+    roadmap_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    roadmap_generated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
