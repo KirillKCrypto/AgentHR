@@ -482,6 +482,25 @@ async def test_interview_report_marks_weak_topics(api_user: ApiUser) -> None:
         assert stored is not None
         assert stored.roadmap_snapshot is not None
         assert stored.roadmap_generated_at is not None
+        snapshot = dict(stored.roadmap_snapshot)
+        first_phase = next(phase for phase in snapshot["phases"] if phase["items"])
+        first_phase["items"][0]["courses"] = []
+        first_phase["items"][0]["documentation_url"] = None
+        stored.roadmap_snapshot = snapshot
+        await session.commit()
+
+    enriched = await api_user.client.get(
+        f"/interviews/{final['id']}/report",
+        headers=api_user.headers,
+    )
+    enriched_item = next(
+        item
+        for phase in enriched.json()["roadmap"]["phases"]
+        for item in phase["items"]
+        if item["topic_key"] == first_phase["items"][0]["topic_key"]
+    )
+    assert enriched_item["courses"]
+    assert isinstance(enriched_item["courses"][0]["verified"], bool)
 
     async with async_session_factory() as session:
         topic = await session.scalar(select(Topic).where(Topic.key == "python"))

@@ -559,6 +559,12 @@ async def roadmap_for_report(
         phase_items: list[dict[str, Any]] = []
         for source in phase.get("items", []):
             item = dict(source)
+            if not item.get("courses"):
+                courses, documentation = _select_courses(
+                    item["topic_key"], item["topic_name"], item.get("score")
+                )
+                item["courses"] = courses
+                item["documentation_url"] = item.get("documentation_url") or documentation
             topic_id = topic_ids.get(item["topic_key"])
             state = states.get(topic_id) if topic_id is not None else None
             current = state.verified_level if state is not None else 0
