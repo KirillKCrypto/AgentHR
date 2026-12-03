@@ -7,7 +7,7 @@ from sqlalchemy import delete, func, select
 from app.db.session import async_session_factory
 from app.models import ResumeSkill, Topic, TopicAlias, TopicCandidate, VacancySkill
 from app.services.normalization import TopicMatch, normalize_name
-from app.services.topics import resolve_or_create_topics
+from app.services.topics import _auto_topic_key, resolve_or_create_topics
 from tests.conftest import ApiUser
 
 
@@ -239,3 +239,47 @@ async def test_unknown_vacancy_skill_gets_topic_and_gap(api_user: ApiUser) -> No
             assert vacancy_skill.topic_id is not None
     finally:
         await _cleanup_topic(name)
+
+
+async def test_merged_topic_key_creates_suffixed_provisional(seeded_db: None) -> None:
+    """Объединённая тема с тем же auto-ключом не ломает создание новой."""
+    name = _unknown_skill()
+    normalized = normalize_name(name)
+    base_key = _auto_topic_key(normalized)
+    new_key: str | None = None
+    async with async_session_factory() as session:
+        session.add(
+            Topic(
+                key=base_key,
+                name="Старая объединённая тема",
+                status="merged",
+                origin="auto",
+            )
+        )
+        await session.commit()
+    try:
+        async with async_session_factory() as session:
+            resolved = await resolve_or_create_topics(
+                session,
+                [(name, None)],
+                [TopicMatch(None, "none", 0.0)],
+                source_type="resume",
+                source_id=uuid4(),
+            )
+            new_key = resolved[0].topic_key
+            assert new_key is not None
+            assert new_key != base_key
+            assert new_key.startswith(base_key[:58])
+    finally:
+        async with async_session_factory() as session:
+            await session.execute(
+                delete(TopicAlias).where(TopicAlias.normalized_alias == normalized)
+            )
+            await session.execute(
+                delete(TopicCandidate).where(TopicCandidate.normalized_name == normalized)
+            )
+            keys = {base_key}
+            if new_key is not None:
+                keys.add(new_key)
+            await session.execute(delete(Topic).where(Topic.key.in_(keys)))
+            await session.commit()

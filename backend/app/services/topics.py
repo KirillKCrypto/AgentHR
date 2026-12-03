@@ -215,18 +215,29 @@ async def _resolve_or_create_topic(
             )
             return topic, False
 
-    topic_key = _auto_topic_key(normalized)
-    existing_topic = await session.scalar(select(Topic).where(Topic.key == topic_key))
-    if existing_topic is not None and existing_topic.status not in ("merged", "rejected"):
-        await _record_repeated_mention(
-            session,
-            existing_topic,
-            name,
-            evidence,
-            source_type=source_type,
-            source_id=source_id,
+    base_key = _auto_topic_key(normalized)
+    topic_key = base_key
+    suffix = 1
+    while True:
+        existing_topic = await session.scalar(
+            select(Topic).where(Topic.key == topic_key)
         )
-        return existing_topic, False
+        if existing_topic is None:
+            break
+        if existing_topic.status not in ("merged", "rejected"):
+            await _record_repeated_mention(
+                session,
+                existing_topic,
+                name,
+                evidence,
+                source_type=source_type,
+                source_id=source_id,
+            )
+            return existing_topic, False
+        # Ключ занят объединённой или отклонённой темой: новая тема получает
+        # суффикс, иначе INSERT падает на unique constraint topics.key.
+        suffix += 1
+        topic_key = f"{base_key[:58]}-{suffix}"
 
     if not allow_create:
         return None
