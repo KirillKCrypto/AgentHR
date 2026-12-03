@@ -382,6 +382,8 @@ async def build_report(
     session: AsyncSession,
     user_id: uuid.UUID,
     interview_id: uuid.UUID,
+    *,
+    provider: LLMProvider | None = None,
 ) -> InterviewReport:
     """Собирает итоги завершённого интервью без вызова LLM."""
     interview = await session.get(InterviewSession, interview_id)
@@ -454,7 +456,9 @@ async def build_report(
         previous_query.order_by(InterviewSession.finished_at.desc()).limit(1)
     )
     previous_score = previous.score if previous is not None else None
-    roadmap = await roadmap_for_report(session, user_id, interview)
+    roadmap = await roadmap_for_report(
+        session, user_id, interview, provider=provider
+    )
 
     return InterviewReport(
         interview_id=interview.id,

@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
 import type { GapAnalysisRead, VacancyRead } from '@/api/client'
+import { CollapsibleCard } from '@/components/CollapsibleCard'
 import { CreatePlanButton } from '@/components/CreatePlanButton'
 import {
   GapBlockers,
@@ -10,13 +11,6 @@ import {
   GapTable,
 } from '@/components/Gaps'
 import { buttonVariants } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 
 export function VacancyAssessment({
   vacancy,
@@ -33,15 +27,12 @@ export function VacancyAssessment({
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Оценка вакансии</CardTitle>
-          <CardDescription>
-            {vacancy.title ?? 'Без названия'}
-            {vacancy.company ? ` · ${vacancy.company}` : ''}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+      <CollapsibleCard
+        title="Оценка вакансии"
+        description={`${vacancy.title ?? 'Без названия'}${vacancy.company ? ` · ${vacancy.company}` : ''}`}
+        storageKey="vacancy-assessment"
+      >
+        <div className="flex flex-col gap-4">
           {hasProfile ? (
             <GapMetrics gaps={gaps} />
           ) : (
@@ -66,8 +57,8 @@ export function VacancyAssessment({
             </Link>
             <CreatePlanButton vacancyId={vacancy.id} />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </CollapsibleCard>
 
       {hasProfile ? (
         <>
@@ -81,18 +72,13 @@ export function VacancyAssessment({
         </>
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Требования и уровень</CardTitle>
-          <CardDescription>
-            Требуется — уровень из вакансии, в профиле — ваш коэффициент, разрыв — чего не
-            хватает.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <GapTable items={gaps.items} />
-        </CardContent>
-      </Card>
+      <CollapsibleCard
+        title="Требования и уровень"
+        description="Требуется — уровень из вакансии, в профиле — ваш коэффициент, разрыв — чего не хватает."
+        storageKey="vacancy-requirements"
+      >
+        <GapTable items={gaps.items} />
+      </CollapsibleCard>
     </div>
   )
 }

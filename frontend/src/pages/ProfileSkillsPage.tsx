@@ -1,13 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useEffect } from 'react'
+import { Link } from 'react-router'
 
 import {
   ApiError,
-  fetchGaps,
   fetchProfile,
-  listVacancies,
-  type GapAnalysisRead,
   type ProfileRead,
 } from '@/api/client'
 import { Badge } from '@/components/ui/badge'
@@ -22,20 +19,14 @@ import {
 import { Progress } from '@/components/ui/progress'
 import { CollapsibleCard } from '@/components/CollapsibleCard'
 import { CreatePlanButton } from '@/components/CreatePlanButton'
-import { GapMetrics, GapRecommendations, GapTable } from '@/components/Gaps'
 import { errorMessage } from '@/lib/errors'
 import { formatDate, sourceLabel } from '@/lib/labels'
 import { useAuthToken } from '@/lib/useAuthToken'
 
 type ProfileTopic = ProfileRead['topics'][number]
-type GapItem = GapAnalysisRead['items'][number]
 
 export default function ProfileSkillsPage() {
   const { token, expire } = useAuthToken()
-  const [searchParams] = useSearchParams()
-  const [selectedVacancyId, setSelectedVacancyId] = useState<string | null>(() =>
-    searchParams.get('vacancy'),
-  )
 
   const profileQuery = useQuery({
     queryKey: ['profile', token],
@@ -44,48 +35,19 @@ export default function ProfileSkillsPage() {
     retry: false,
   })
 
-  const vacanciesQuery = useQuery({
-    queryKey: ['vacancies', token],
-    queryFn: () => listVacancies(token as string),
-    enabled: token !== null,
-    retry: false,
-  })
-
   useEffect(() => {
-    const vacancies = vacanciesQuery.data
-    if (!vacancies) {
-      return
-    }
-    if (vacancies.length === 0) {
-      setSelectedVacancyId(null)
-      return
-    }
-    if (selectedVacancyId && vacancies.some((item) => item.id === selectedVacancyId)) {
-      return
-    }
-    setSelectedVacancyId(vacancies[0].id)
-  }, [vacanciesQuery.data, selectedVacancyId])
-
-  const gapsQuery = useQuery({
-    queryKey: ['gaps', selectedVacancyId, token],
-    queryFn: () => fetchGaps(selectedVacancyId as string, token as string),
-    enabled: token !== null && selectedVacancyId !== null,
-    retry: false,
-  })
-
-  const queryError = profileQuery.error ?? vacanciesQuery.error ?? gapsQuery.error
-  useEffect(() => {
-    if (queryError instanceof ApiError && queryError.status === 401) {
+    const error = profileQuery.error
+    if (error instanceof ApiError && error.status === 401) {
       expire()
     }
-  }, [queryError, expire])
+  }, [profileQuery.error, expire])
 
   if (token === null) {
     return (
       <Card>
         <CardHeader>
           <CardTitle>Профиль знаний</CardTitle>
-          <CardDescription>Войдите, чтобы увидеть свой профиль и разрывы.</CardDescription>
+          <CardDescription>Войдите, чтобы увидеть свой профиль.</CardDescription>
         </CardHeader>
         <CardContent>
           <Link to="/login" className={buttonVariants()}>
@@ -119,7 +81,7 @@ export default function ProfileSkillsPage() {
             Повторить
           </Button>
           <Link to="/vacancies/new" className={buttonVariants()}>
-            Новая подготовка
+            Проверить вакансию
           </Link>
         </CardContent>
       </Card>
@@ -127,14 +89,6 @@ export default function ProfileSkillsPage() {
   }
 
   const profile = profileQuery.data
-  const gaps = gapsQuery.data
-  const gapByTopic = new Map<string, GapItem>()
-  for (const item of gaps?.items ?? []) {
-    if (item.topic_key) {
-      gapByTopic.set(item.topic_key, item)
-    }
-  }
-
   const canonicalTopics = profile.topics.filter((topic) => topic.status !== 'provisional')
   const provisionalTopics = profile.topics.filter((topic) => topic.status === 'provisional')
   const isEmpty = profile.topics.length === 0
@@ -146,7 +100,7 @@ export default function ProfileSkillsPage() {
           <CardTitle>Профиль знаний</CardTitle>
           <CardDescription>
             Сначала загрузите резюме — AgentHR извлечёт навыки и оценит уровень по каждой
-            теме от 0 до 100. Затем проверьте вакансию: профиль переиспользуется.
+            теме от 0 до 100. Разрывы по конкретной вакансии смотрите на странице вакансии.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
@@ -154,13 +108,7 @@ export default function ProfileSkillsPage() {
             Проверить вакансию
           </Link>
           {isEmpty ? null : <CreatePlanButton label="Построить план по профилю" />}
-          <Button
-            variant="outline"
-            onClick={() => {
-              void profileQuery.refetch()
-              void vacanciesQuery.refetch()
-            }}
-          >
+          <Button variant="outline" onClick={() => void profileQuery.refetch()}>
             Обновить
           </Button>
         </CardContent>
@@ -171,15 +119,20 @@ export default function ProfileSkillsPage() {
           <CardHeader>
             <CardTitle>Профиль пока пуст</CardTitle>
             <CardDescription>
-              Загрузите резюме в карточке выше. Навыки, темы и оценки появятся здесь.
+              Загрузите резюме на странице «Резюме». Навыки, темы и оценки появятся здесь.
             </CardDescription>
           </CardHeader>
+          <CardContent>
+            <Link to="/profile/resumes" className={buttonVariants()}>
+              Загрузить резюме
+            </Link>
+          </CardContent>
         </Card>
       ) : (
         <>
           <CollapsibleCard
             title="Темы"
-            description="Темы профиля: владение 0–100 и источник оценки."
+            description="Темы профиля: владение 0–100, уверенность и источник оценки."
             storageKey="profile-topics"
           >
             <div className="flex flex-col gap-5">
@@ -189,11 +142,7 @@ export default function ProfileSkillsPage() {
                 </p>
               ) : (
                 canonicalTopics.map((topic) => (
-                  <TopicRow
-                    key={topic.topic_id}
-                    topic={topic}
-                    gap={gapByTopic.get(topic.topic_key)}
-                  />
+                  <TopicRow key={topic.topic_id} topic={topic} />
                 ))
               )}
             </div>
@@ -207,35 +156,18 @@ export default function ProfileSkillsPage() {
             >
               <div className="flex flex-col gap-5">
                 {provisionalTopics.map((topic) => (
-                  <TopicRow
-                    key={topic.topic_id}
-                    topic={topic}
-                    gap={gapByTopic.get(topic.topic_key)}
-                  />
+                  <TopicRow key={topic.topic_id} topic={topic} />
                 ))}
               </div>
             </CollapsibleCard>
           ) : null}
-
-          <GapsSection
-            profile={profile}
-            gaps={gaps}
-            isPending={gapsQuery.isPending}
-            error={gapsQuery.error}
-            vacanciesPending={vacanciesQuery.isPending}
-            vacanciesError={vacanciesQuery.error}
-            vacancies={vacanciesQuery.data ?? []}
-            selectedVacancyId={selectedVacancyId}
-            onSelect={setSelectedVacancyId}
-            onRetry={() => void gapsQuery.refetch()}
-          />
         </>
       )}
     </div>
   )
 }
 
-function TopicRow({ topic, gap }: { topic: ProfileTopic; gap?: GapItem }) {
+function TopicRow({ topic }: { topic: ProfileTopic }) {
   const reviewOverdue =
     typeof topic.review_due_at === 'string' &&
     new Date(topic.review_due_at).getTime() < Date.now()
@@ -250,9 +182,6 @@ function TopicRow({ topic, gap }: { topic: ProfileTopic; gap?: GapItem }) {
           {topic.category ? <Badge variant="outline">{topic.category}</Badge> : null}
           {typeof topic.verified_level === 'number' ? (
             <Badge variant="secondary">подтверждено {topic.verified_level}</Badge>
-          ) : null}
-          {gap && !gap.satisfied ? (
-            <Badge variant="destructive">пробел −{gap.gap}</Badge>
           ) : null}
         </div>
         <span className="text-sm tabular-nums">{topic.proficiency}%</span>
@@ -285,110 +214,6 @@ function TopicRow({ topic, gap }: { topic: ProfileTopic; gap?: GapItem }) {
           </>
         ) : null}
       </div>
-    </div>
-  )
-}
-
-function GapsSection({
-  profile,
-  gaps,
-  isPending,
-  error,
-  vacanciesPending,
-  vacanciesError,
-  vacancies,
-  selectedVacancyId,
-  onSelect,
-  onRetry,
-}: {
-  profile: ProfileRead
-  gaps: GapAnalysisRead | undefined
-  isPending: boolean
-  error: unknown
-  vacanciesPending: boolean
-  vacanciesError: unknown
-  vacancies: { id: string; title?: string | null; company?: string | null }[]
-  selectedVacancyId: string | null
-  onSelect: (id: string) => void
-  onRetry: () => void
-}) {
-  return (
-    <CollapsibleCard
-      title="Разрывы по вакансии"
-      description="Выберите вакансию — темы с пробелами подсветятся выше."
-      storageKey="profile-gaps"
-    >
-      <div className="flex flex-col gap-4">
-        {vacanciesPending ? (
-          <p className="text-sm text-muted-foreground">Загружаем вакансии…</p>
-        ) : vacanciesError ? (
-          <p className="text-sm text-destructive">{errorMessage(vacanciesError)}</p>
-        ) : vacancies.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Вакансий пока нет.{' '}
-            <Link to="/vacancies/new" className="underline underline-offset-4">
-              Загрузите первую
-            </Link>
-            .
-          </p>
-        ) : (
-          <>
-            <div className="flex flex-wrap gap-2">
-              {vacancies.map((vacancy) => (
-                <Button
-                  key={vacancy.id}
-                  size="sm"
-                  variant={vacancy.id === selectedVacancyId ? 'default' : 'outline'}
-                  onClick={() => onSelect(vacancy.id)}
-                >
-                  {vacancy.title ?? 'Без названия'}
-                  {vacancy.company ? ` · ${vacancy.company}` : ''}
-                </Button>
-              ))}
-            </div>
-
-            {selectedVacancyId ? (
-              <Link
-                to={`/vacancies/${selectedVacancyId}`}
-                className="text-sm underline underline-offset-4"
-              >
-                Открыть текст вакансии
-              </Link>
-            ) : null}
-
-            {isPending ? (
-              <p className="text-sm text-muted-foreground">Считаем разрывы…</p>
-            ) : error ? (
-              <div className="flex flex-col gap-2">
-                <p className="text-sm text-destructive">{errorMessage(error)}</p>
-                <div>
-                  <Button variant="outline" size="sm" onClick={onRetry}>
-                    Повторить
-                  </Button>
-                </div>
-              </div>
-            ) : gaps ? (
-              <GapsView gaps={gaps} hasTopics={profile.topics.length > 0} />
-            ) : null}
-          </>
-        )}
-      </div>
-    </CollapsibleCard>
-  )
-}
-
-function GapsView({ gaps, hasTopics }: { gaps: GapAnalysisRead; hasTopics: boolean }) {
-  return (
-    <div className="flex flex-col gap-3">
-      {hasTopics ? (
-        <GapMetrics gaps={gaps} />
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Профиль пуст — все требования пока считаются разрывами.
-        </p>
-      )}
-      <GapTable items={gaps.items} />
-      <GapRecommendations items={gaps.recommendations} />
     </div>
   )
 }

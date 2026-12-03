@@ -158,7 +158,14 @@ function RoadmapItemCard({ item }: { item: RoadmapItem }) {
         </span>
       </div>
 
-      <p className="text-sm text-muted-foreground">{item.reason}</p>
+      {item.why ? (
+        <p className="text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">Почему это в плане: </span>
+          {item.why}
+        </p>
+      ) : (
+        <p className="text-sm text-muted-foreground">{item.reason}</p>
+      )}
 
       {item.focus.length > 0 ? (
         <div className="flex flex-col gap-1">
@@ -171,6 +178,13 @@ function RoadmapItemCard({ item }: { item: RoadmapItem }) {
             ))}
           </ul>
         </div>
+      ) : null}
+
+      {item.check ? (
+        <p className="text-sm">
+          <span className="font-medium">Как проверить: </span>
+          {item.check}
+        </p>
       ) : null}
 
       {item.courses.length > 0 ? (

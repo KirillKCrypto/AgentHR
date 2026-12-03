@@ -636,5 +636,712 @@
       "level": "beginner",
       "format": "book"
     }
+  ],
+  "r": [
+    {
+      "title": "R for Data Science",
+      "provider": "Hadley Wickham",
+      "url": "https://r4ds.hadley.nz/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "beginner",
+      "format": "book",
+      "verified": true
+    },
+    {
+      "title": "R Documentation",
+      "provider": "R Project",
+      "url": "https://www.r-project.org/other-docs.html",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "http_api": [
+    {
+      "title": "HTTP Documentation",
+      "provider": "MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "databases": [
+    {
+      "title": "CMU 15-445: Database Systems",
+      "provider": "Carnegie Mellon",
+      "url": "https://15445.courses.cs.cmu.edu/",
+      "language": "en",
+      "free": true,
+      "hours": 30,
+      "level": "middle",
+      "format": "course",
+      "verified": true
+    },
+    {
+      "title": "PostgreSQL Documentation",
+      "provider": "PostgreSQL",
+      "url": "https://www.postgresql.org/docs/current/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "mysql": [
+    {
+      "title": "MySQL Reference Manual",
+      "provider": "Oracle",
+      "url": "https://dev.mysql.com/doc/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "mssql": [
+    {
+      "title": "SQL Server Documentation",
+      "provider": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/sql/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "oracle": [
+    {
+      "title": "Oracle Database Documentation",
+      "provider": "Oracle",
+      "url": "https://docs.oracle.com/en/database/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "etl": [
+    {
+      "title": "Data Engineering Zoomcamp",
+      "provider": "DataTalksClub",
+      "url": "https://github.com/DataTalksClub/data-engineering-zoomcamp",
+      "language": "en",
+      "free": true,
+      "hours": 30,
+      "level": "middle",
+      "format": "course",
+      "verified": true
+    }
+  ],
+  "spark": [
+    {
+      "title": "Apache Spark Documentation",
+      "provider": "Apache",
+      "url": "https://spark.apache.org/docs/latest/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "pyspark": [
+    {
+      "title": "PySpark Documentation",
+      "provider": "Apache",
+      "url": "https://spark.apache.org/docs/latest/api/python/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "hadoop": [
+    {
+      "title": "Hadoop Documentation",
+      "provider": "Apache",
+      "url": "https://hadoop.apache.org/docs/current/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "hive": [
+    {
+      "title": "Apache Hive Documentation",
+      "provider": "Apache",
+      "url": "https://cwiki.apache.org/confluence/display/Hive/Home",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "data_visualization": [
+    {
+      "title": "Data Visualization",
+      "provider": "Kaggle Learn",
+      "url": "https://www.kaggle.com/learn/data-visualization",
+      "language": "en",
+      "free": true,
+      "hours": 5,
+      "level": "beginner",
+      "format": "course",
+      "verified": true
+    }
+  ],
+  "data_science": [
+    {
+      "title": "Python Data Science Handbook",
+      "provider": "Jake VanderPlas",
+      "url": "https://jakevdp.github.io/PythonDataScienceHandbook/",
+      "language": "en",
+      "free": true,
+      "hours": 25,
+      "level": "middle",
+      "format": "book",
+      "verified": true
+    }
+  ],
+  "ab_testing": [
+    {
+      "title": "A/B Testing",
+      "provider": "Udacity",
+      "url": "https://www.udacity.com/course/ab-testing--ud257",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "course",
+      "verified": true
+    }
+  ],
+  "tableau": [
+    {
+      "title": "Tableau Training",
+      "provider": "Tableau",
+      "url": "https://www.tableau.com/learn/training",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "beginner",
+      "format": "course",
+      "verified": true
+    }
+  ],
+  "power_bi": [
+    {
+      "title": "Power BI Documentation",
+      "provider": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/power-bi/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "computer_vision": [
+    {
+      "title": "OpenCV University",
+      "provider": "OpenCV",
+      "url": "https://opencv.org/university/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "course",
+      "verified": true
+    }
+  ],
+  "feature_engineering": [
+    {
+      "title": "Feature Engineering",
+      "provider": "Kaggle Learn",
+      "url": "https://www.kaggle.com/learn/feature-engineering",
+      "language": "en",
+      "free": true,
+      "hours": 5,
+      "level": "middle",
+      "format": "course",
+      "verified": true
+    }
+  ],
+  "random_forest": [
+    {
+      "title": "Random Forests",
+      "provider": "scikit-learn",
+      "url": "https://scikit-learn.org/stable/modules/ensemble.html",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "keras": [
+    {
+      "title": "Keras Guides",
+      "provider": "Keras",
+      "url": "https://keras.io/guides/",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "xgboost": [
+    {
+      "title": "XGBoost Documentation",
+      "provider": "XGBoost",
+      "url": "https://xgboost.readthedocs.io/",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "lightgbm": [
+    {
+      "title": "LightGBM Documentation",
+      "provider": "LightGBM",
+      "url": "https://lightgbm.readthedocs.io/",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "catboost": [
+    {
+      "title": "CatBoost Documentation",
+      "provider": "CatBoost",
+      "url": "https://catboost.ai/docs/",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "matplotlib": [
+    {
+      "title": "Matplotlib Documentation",
+      "provider": "Matplotlib",
+      "url": "https://matplotlib.org/stable/",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "seaborn": [
+    {
+      "title": "Seaborn Documentation",
+      "provider": "Seaborn",
+      "url": "https://seaborn.pydata.org/",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "jupyter": [
+    {
+      "title": "Jupyter Documentation",
+      "provider": "Project Jupyter",
+      "url": "https://jupyter.org/documentation",
+      "language": "en",
+      "free": true,
+      "hours": 6,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "github": [
+    {
+      "title": "GitHub Skills",
+      "provider": "GitHub",
+      "url": "https://skills.github.com",
+      "language": "en",
+      "free": true,
+      "hours": 5,
+      "level": "beginner",
+      "format": "course",
+      "verified": true
+    },
+    {
+      "title": "GitHub Documentation",
+      "provider": "GitHub",
+      "url": "https://docs.github.com/",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "code_review": [
+    {
+      "title": "Google Engineering Practices: Code Review",
+      "provider": "Google",
+      "url": "https://google.github.io/eng-practices/review/",
+      "language": "en",
+      "free": true,
+      "hours": 5,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "ansible": [
+    {
+      "title": "Ansible Documentation",
+      "provider": "Red Hat",
+      "url": "https://docs.ansible.com/",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "terraform": [
+    {
+      "title": "Terraform Tutorials",
+      "provider": "HashiCorp",
+      "url": "https://developer.hashicorp.com/terraform/tutorials",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "course",
+      "verified": true
+    }
+  ],
+  "devops": [
+    {
+      "title": "DevOps Roadmap",
+      "provider": "roadmap.sh",
+      "url": "https://roadmap.sh/devops",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "beginner",
+      "format": "course",
+      "verified": true
+    }
+  ],
+  "cloud": [
+    {
+      "title": "What is Cloud Computing?",
+      "provider": "AWS",
+      "url": "https://aws.amazon.com/what-is/cloud-computing/",
+      "language": "en",
+      "free": true,
+      "hours": 5,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "aws": [
+    {
+      "title": "AWS Documentation",
+      "provider": "AWS",
+      "url": "https://docs.aws.amazon.com/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "azure": [
+    {
+      "title": "Azure Documentation",
+      "provider": "Microsoft Learn",
+      "url": "https://learn.microsoft.com/azure/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "gcp": [
+    {
+      "title": "Google Cloud Documentation",
+      "provider": "Google Cloud",
+      "url": "https://cloud.google.com/docs",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "flask": [
+    {
+      "title": "Flask Tutorial",
+      "provider": "Pallets",
+      "url": "https://flask.palletsprojects.com/",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "ios": [
+    {
+      "title": "iOS Documentation",
+      "provider": "Apple",
+      "url": "https://developer.apple.com/documentation/ios-ipados",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "swiftui": [
+    {
+      "title": "SwiftUI Tutorials",
+      "provider": "Apple",
+      "url": "https://developer.apple.com/tutorials/swiftui",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "course",
+      "verified": true
+    }
+  ],
+  "excel": [
+    {
+      "title": "Excel Training",
+      "provider": "Microsoft Support",
+      "url": "https://support.microsoft.com/excel",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "office": [
+    {
+      "title": "Microsoft Office Training",
+      "provider": "Microsoft Support",
+      "url": "https://support.microsoft.com/office",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "outlook": [
+    {
+      "title": "Outlook Training",
+      "provider": "Microsoft Support",
+      "url": "https://support.microsoft.com/outlook",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "powerpoint": [
+    {
+      "title": "PowerPoint Training",
+      "provider": "Microsoft Support",
+      "url": "https://support.microsoft.com/powerpoint",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "word": [
+    {
+      "title": "Word Training",
+      "provider": "Microsoft Support",
+      "url": "https://support.microsoft.com/word",
+      "language": "en",
+      "free": true,
+      "hours": 8,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "ms_project": [
+    {
+      "title": "Project Training",
+      "provider": "Microsoft Support",
+      "url": "https://support.microsoft.com/project",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "beginner",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "project_management": [
+    {
+      "title": "Project Management Institute",
+      "provider": "PMI",
+      "url": "https://www.pmi.org/",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "hrm": [
+    {
+      "title": "SHRM Resources",
+      "provider": "SHRM",
+      "url": "https://www.shrm.org/",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "autocad": [
+    {
+      "title": "Autodesk Learning",
+      "provider": "Autodesk",
+      "url": "https://www.autodesk.com/learning",
+      "language": "en",
+      "free": true,
+      "hours": 10,
+      "level": "beginner",
+      "format": "course",
+      "verified": true
+    },
+    {
+      "title": "AutoCAD Help",
+      "provider": "Autodesk",
+      "url": "https://help.autodesk.com/view/ACD/2024/ENU/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "civil3d": [
+    {
+      "title": "Civil 3D Help",
+      "provider": "Autodesk",
+      "url": "https://help.autodesk.com/view/CIV3D/2024/ENU/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "etabs": [
+    {
+      "title": "ETABS Documentation",
+      "provider": "CSI America",
+      "url": "https://docs.csiamerica.com/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "solidworks": [
+    {
+      "title": "SOLIDWORKS Help",
+      "provider": "Dassault Systèmes",
+      "url": "https://help.solidworks.com/",
+      "language": "en",
+      "free": true,
+      "hours": 15,
+      "level": "middle",
+      "format": "docs",
+      "verified": true
+    }
+  ],
+  "ccna": [
+    {
+      "title": "Cisco Networking Academy",
+      "provider": "Cisco",
+      "url": "https://www.netacad.com/",
+      "language": "en",
+      "free": true,
+      "hours": 20,
+      "level": "beginner",
+      "format": "course",
+      "verified": true
+    }
   ]
 }

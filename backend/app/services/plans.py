@@ -152,6 +152,32 @@ async def create_plan(
         select(Resume).where(Resume.user_id == user_id, Resume.is_active.is_(True))
     )
     resume_id = active_resume.id if active_resume is not None else None
+    if vacancy_id is None:
+        active_general = await session.scalar(
+            select(LearningPlan)
+            .where(
+                LearningPlan.user_id == user_id,
+                LearningPlan.status == "active",
+                LearningPlan.vacancy_id.is_(None),
+            )
+            .order_by(LearningPlan.created_at.desc())
+            .limit(1)
+        )
+        if active_general is not None:
+            await session.execute(
+                update(LearningPlan)
+                .where(
+                    LearningPlan.user_id == user_id,
+                    LearningPlan.status == "active",
+                    LearningPlan.vacancy_id.is_(None),
+                    LearningPlan.id != active_general.id,
+                )
+                .values(status="archived")
+            )
+            await session.commit()
+            return replace(
+                await get_plan(session, user_id, active_general.id), reused=True
+            )
     fingerprint = await _plan_fingerprint(session, user_id, vacancy, resume_id)
     latest = await session.scalar(
         _active_plan_query(user_id, vacancy_id, resume_id)

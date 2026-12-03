@@ -45,6 +45,29 @@ async def get_current_user(
     return user
 
 
+async def get_optional_llm_provider(
+    current_user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> AsyncGenerator[LLMProvider | None]:
+    """Провайдер пользователя для необязательных улучшений.
+
+    Если ключ не настроен или не расшифровывается, возвращает None вместо 409.
+    """
+    row = await db.get(UserLLMSettings, current_user.id)
+    if row is None:
+        yield None
+        return
+    try:
+        provider = create_user_llm_provider(row, get_settings())
+    except (LlmSettingsError, LLMConfigurationError):
+        yield None
+        return
+    try:
+        yield provider
+    finally:
+        await provider.close()
+
+
 async def get_llm_provider(
     current_user: Annotated[User, Depends(get_current_user)],
     db: Annotated[AsyncSession, Depends(get_db)],
@@ -78,4 +101,5 @@ def get_embedder() -> EmbeddingProvider:
 CurrentUser = Annotated[User, Depends(get_current_user)]
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 LlmProvider = Annotated[LLMProvider, Depends(get_llm_provider)]
+OptionalLlmProvider = Annotated[LLMProvider | None, Depends(get_optional_llm_provider)]
 Embedder = Annotated[EmbeddingProvider, Depends(get_embedder)]

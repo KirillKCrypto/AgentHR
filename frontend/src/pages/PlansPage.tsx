@@ -6,7 +6,9 @@ import {
   ApiError,
   fetchPlanProgress,
   listPlans,
+  listVacancies,
   type PlanSummary,
+  type VacancySummary,
 } from '@/api/client'
 import { CreatePlanButton } from '@/components/CreatePlanButton'
 import { Badge } from '@/components/ui/badge'
@@ -35,15 +37,31 @@ export default function PlansPage() {
     enabled: token !== null,
     retry: false,
   })
+  const vacanciesQuery = useQuery<VacancySummary[]>({
+    queryKey: ['vacancies', token],
+    queryFn: () => listVacancies(token as string),
+    enabled: token !== null,
+    retry: false,
+  })
 
   useEffect(() => {
-    if (plansQuery.error instanceof ApiError && plansQuery.error.status === 401) {
+    const error = plansQuery.error ?? vacanciesQuery.error
+    if (error instanceof ApiError && error.status === 401) {
       expire()
     }
-  }, [plansQuery.error, expire])
+  }, [plansQuery.error, vacanciesQuery.error, expire])
 
   const plans = plansQuery.data ?? []
   const activePlans = plans.filter((plan) => plan.status === 'active')
+  const activeGeneral = activePlans.find((plan) => plan.kind === 'general')
+  const plannedVacancyIds = new Set(
+    activePlans.filter((plan) => plan.vacancy_id).map((plan) => plan.vacancy_id),
+  )
+  const vacancies = vacanciesQuery.data ?? []
+  const unplannedVacancies = vacancies.filter(
+    (vacancy) => !plannedVacancyIds.has(vacancy.id),
+  )
+
   const progressQueries = useQueries({
     queries: activePlans.map((plan) => ({
       queryKey: ['plan-progress', plan.id, token],
@@ -126,35 +144,52 @@ export default function PlansPage() {
           >
             Общий
           </button>
-          {tab === 'general' ? <CreatePlanButton label="Построить общий план" /> : null}
-          <Link to="/vacancies/new" className={buttonVariants({ variant: 'outline' })}>
-            Новая вакансия
-          </Link>
+          {tab === 'general' ? (
+            activeGeneral ? (
+              <Link
+                to={`/plans/${activeGeneral.id}`}
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                Открыть общий план
+              </Link>
+            ) : (
+              <CreatePlanButton label="Построить общий план" />
+            )
+          ) : null}
         </CardContent>
       </Card>
 
       {visible.length === 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {tab === 'vacancy' ? 'Планов по вакансиям пока нет' : 'Общего плана пока нет'}
-            </CardTitle>
-            <CardDescription>
-              {tab === 'vacancy'
-                ? 'Загрузите вакансию и постройте план — он появится здесь.'
-                : 'Постройте общий план по профилю знаний.'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {tab === 'vacancy' ? (
-              <Link to="/vacancies/new" className={buttonVariants()}>
-                Проверить вакансию
-              </Link>
-            ) : (
-              <CreatePlanButton label="Построить общий план" />
-            )}
-          </CardContent>
-        </Card>
+        tab === 'general' ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Общего плана пока нет</CardTitle>
+              <CardDescription>
+                Постройте общий план по профилю знаний. Пока активный план есть, новый
+                не создаётся.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {activeGeneral ? (
+                <Link
+                  to={`/plans/${activeGeneral.id}`}
+                  className={buttonVariants({ variant: 'outline' })}
+                >
+                  Открыть общий план
+                </Link>
+              ) : (
+                <CreatePlanButton label="Построить общий план" />
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <VacancyPlanSuggestions
+            vacancies={unplannedVacancies}
+            allCount={vacancies.length}
+            isPending={vacanciesQuery.isPending}
+            error={vacanciesQuery.error}
+          />
+        )
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {visible.map((plan) => {
@@ -192,7 +227,10 @@ export default function PlansPage() {
                       <Progress value={Math.round(progress.progress * 100)} />
                     </>
                   ) : null}
-                  <Link to={`/plans/${plan.id}`} className={buttonVariants({ variant: 'outline' })}>
+                  <Link
+                    to={`/plans/${plan.id}`}
+                    className={buttonVariants({ variant: 'outline' })}
+                  >
                     Открыть план
                   </Link>
                 </CardContent>
@@ -202,5 +240,97 @@ export default function PlansPage() {
         </div>
       )}
     </div>
+  )
+}
+
+function VacancyPlanSuggestions({
+  vacancies,
+  allCount,
+  isPending,
+  error,
+}: {
+  vacancies: VacancySummary[]
+  allCount: number
+  isPending: boolean
+  error: unknown
+}) {
+  if (isPending) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Планы по вакансиям</CardTitle>
+          <CardDescription>Загружаем вакансии…</CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
+  if (error) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Планы по вакансиям</CardTitle>
+          <CardDescription>{errorMessage(error)}</CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
+  if (vacancies.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{allCount === 0 ? 'Вакансий пока нет' : 'Все планы созданы'}</CardTitle>
+          <CardDescription>
+            {allCount === 0
+              ? 'Загрузите вакансию на странице «Вакансии», затем вернитесь сюда и постройте план.'
+              : 'Для всех загруженных вакансий уже есть активные планы.'}
+          </CardDescription>
+        </CardHeader>
+        {allCount === 0 ? (
+          <CardContent>
+            <Link to="/vacancies" className={buttonVariants({ variant: 'outline' })}>
+              Открыть вакансии
+            </Link>
+          </CardContent>
+        ) : null}
+      </Card>
+    )
+  }
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Построить план по вакансии</CardTitle>
+        <CardDescription>
+          Для этих вакансий плана ещё нет. Создайте план, чтобы получить темы подготовки.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {vacancies.map((vacancy) => (
+          <div
+            key={vacancy.id}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-md border p-3"
+          >
+            <div className="flex flex-col gap-1">
+              <span className="font-medium">{vacancy.title ?? 'Без названия'}</span>
+              <span className="text-xs text-muted-foreground">
+                {vacancy.company ?? 'Компания не указана'}
+                {vacancy.created_at ? ` · ${formatDate(vacancy.created_at)}` : ''}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to={`/vacancies/${vacancy.id}`}
+                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+              >
+                Открыть вакансию
+              </Link>
+              <CreatePlanButton
+                vacancyId={vacancy.id}
+                label="Построить план по вакансии"
+              />
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
   )
 }

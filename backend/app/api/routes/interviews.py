@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import StreamingResponse
 
-from app.api.deps import CurrentUser, DbSession, LlmProvider
+from app.api.deps import CurrentUser, DbSession, LlmProvider, OptionalLlmProvider
 from app.api.mappers import (
     interview_read,
     interview_report_read,
@@ -105,10 +105,13 @@ async def read_interview_report(
     interview_id: UUID,
     db: DbSession,
     current_user: CurrentUser,
+    provider: OptionalLlmProvider,
 ) -> InterviewReportRead:
     """Итоги завершённого интервью: сильные темы и что подтянуть."""
     try:
-        report = await build_report(db, current_user.id, interview_id)
+        report = await build_report(
+            db, current_user.id, interview_id, provider=provider
+        )
     except (InterviewNotFound, InterviewStateError) as exc:
         _raise(exc)
         raise

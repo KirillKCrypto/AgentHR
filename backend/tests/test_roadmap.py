@@ -4,10 +4,12 @@ from app.ontology.topics import ONTOLOGY_TOPICS
 from app.services.roadmap import (
     _course_level,
     _fallback_materials,
+    _generate_focus_explanations,
     _hours_for_topic,
     _select_courses,
     load_catalog,
 )
+from tests.conftest import SchemaStubProvider
 
 
 def test_course_catalog_is_valid() -> None:
@@ -63,3 +65,44 @@ def test_course_level_follows_score() -> None:
 def test_hours_fall_back_without_courses() -> None:
     """Без курса остаётся реалистичная оценка времени."""
     assert _hours_for_topic([]) == (4, 6)
+
+
+async def test_llm_focus_explanations_are_merged() -> None:
+    """LLM-объяснения попадают в снимок roadmap."""
+    provider = SchemaStubProvider(
+        {
+            "roadmap_focus": {
+                "topics": [
+                    {
+                        "topic_key": "python",
+                        "why": "В ответе не хватило GIL и asyncio.",
+                        "focus": ["Разобрать GIL", "Отработать asyncio"],
+                        "check": "Объяснить, где GIL влияет на производительность.",
+                    }
+                ]
+            }
+        }
+    )
+    snapshot = {
+        "phases": [
+            {
+                "items": [
+                    {
+                        "topic_key": "python",
+                        "topic_name": "Python",
+                        "score": 40,
+                        "focus": ["старый пункт"],
+                    }
+                ]
+            }
+        ]
+    }
+
+    changed = await _generate_focus_explanations(provider, snapshot)  # type: ignore[arg-type]
+
+    assert changed is True
+    item = snapshot["phases"][0]["items"][0]
+    assert item["why"].startswith("В ответе")
+    assert item["focus"] == ["Разобрать GIL", "Отработать asyncio"]
+    assert "GIL" in item["check"]
+    assert snapshot["focus_generated_at"]

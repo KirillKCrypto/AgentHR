@@ -1547,6 +1547,8 @@ export interface components {
             status: string;
             reason: string;
             focus: string[];
+            why?: string | null;
+            check?: string | null;
             courses: components["schemas"]["RoadmapCourseRead"][];
             documentation_url?: string | null;
             hours_min: number;

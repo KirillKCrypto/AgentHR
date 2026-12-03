@@ -7,10 +7,8 @@ import {
   fetchGaps,
   fetchProfile,
   fetchVacancy,
-  listPlans,
   listResumes,
   type GapAnalysisRead,
-  type PlanSummary,
   type ResumeSummary,
   type VacancyRead,
 } from '@/api/client'
@@ -22,7 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { CreatePlanButton } from '@/components/CreatePlanButton'
+import { CollapsibleCard } from '@/components/CollapsibleCard'
 import { VacancyAssessment } from '@/components/VacancyAssessment'
 import { StartInterviewButton } from '@/components/StartInterviewButton'
 import { errorMessage } from '@/lib/errors'
@@ -76,18 +74,11 @@ export default function VacancyPage() {
     enabled: token !== null,
     retry: false,
   })
-  const plansQuery = useQuery<PlanSummary[]>({
-    queryKey: ['plans', token],
-    queryFn: () => listPlans(token as string),
-    enabled: token !== null,
-    retry: false,
-  })
 
   const error =
     vacancyQuery.error ??
     gapsQuery.error ??
     profileQuery.error ??
-    plansQuery.error ??
     resumesQuery.error
   useEffect(() => {
     if (error instanceof ApiError && error.status === 401) {
@@ -141,9 +132,6 @@ export default function VacancyPage() {
   const vacancy = vacancyQuery.data
   const gaps = gapsQuery.data
   const hasProfile = (profileQuery.data?.topics.length ?? 0) > 0
-  const activePlan = (plansQuery.data ?? []).find(
-    (plan) => plan.vacancy_id === vacancy.id && plan.status === 'active',
-  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -155,57 +143,29 @@ export default function VacancyPage() {
             {formatDate(vacancy.created_at)}
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div>
-            <p className="mb-2 text-sm font-medium">Текст вакансии</p>
-            <div className="max-h-96 overflow-auto rounded-md border bg-muted/40 p-4">
-              <pre className="whitespace-pre-wrap font-sans text-sm">{vacancy.raw_text}</pre>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to={`/profile/skills?vacancy=${vacancy.id}`}
-              className={buttonVariants({ variant: 'outline' })}
-            >
-              Профиль и разрывы
-            </Link>
-            <StartInterviewButton vacancyId={vacancy.id} />
-            <Link to="/vacancies/new" className={buttonVariants({ variant: 'ghost' })}>
-              Проверить другую вакансию
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>План по вакансии</CardTitle>
-          <CardDescription>
-            Все обязательные требования попадают в этот план, даже если разрыв уже
-            закрыт резюме.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-2">
-          {activePlan ? (
-            <>
-              <span className="text-sm text-muted-foreground">
-                {activePlan.title} · {activePlan.topic_count} тем
-              </span>
-              <Link
-                to={`/plans/${activePlan.id}`}
-                className={buttonVariants({ variant: 'outline' })}
-              >
-                Открыть план
-              </Link>
-            </>
-          ) : (
-            <CreatePlanButton vacancyId={vacancy.id} label="Построить план по вакансии" />
-          )}
-          <Link to="/plans" className={buttonVariants({ variant: 'ghost' })}>
-            Все планы
+        <CardContent className="flex flex-wrap gap-2">
+          <StartInterviewButton vacancyId={vacancy.id} />
+          <Link
+            to={`/profile/skills?vacancy=${vacancy.id}`}
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            Профиль знаний
+          </Link>
+          <Link to="/vacancies/new" className={buttonVariants({ variant: 'ghost' })}>
+            Проверить другую вакансию
           </Link>
         </CardContent>
       </Card>
+
+      <CollapsibleCard
+        title="Текст вакансии"
+        description="Исходные требования, по которым построена оценка."
+        storageKey="vacancy-text"
+      >
+        <div className="max-h-96 overflow-auto rounded-md border bg-muted/40 p-4">
+          <pre className="whitespace-pre-wrap font-sans text-sm">{vacancy.raw_text}</pre>
+        </div>
+      </CollapsibleCard>
 
       {resumesQuery.data && resumesQuery.data.length > 0 ? (
         <Card>

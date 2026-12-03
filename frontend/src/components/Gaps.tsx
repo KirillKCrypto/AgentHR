@@ -1,16 +1,10 @@
 import { useState } from 'react'
 
 import type { GapAnalysisRead } from '@/api/client'
+import { CollapsibleCard } from '@/components/CollapsibleCard'
 import { TopicTest } from '@/components/TopicTest'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import {
   Table,
@@ -226,14 +220,12 @@ export function GapBlockers({ items }: { items: Blocker[] }) {
     return null
   }
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Что блокирует готовность</CardTitle>
-        <CardDescription>
-          Обязательные требования, которые не закрыты подтверждёнными навыками.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <CollapsibleCard
+      title="Что блокирует готовность"
+      description="Обязательные требования, которые не закрыты подтверждёнными навыками."
+      storageKey="vacancy-blockers"
+    >
+      <div className="flex flex-col gap-3">
         {items.map((item) => (
           <div
             key={item.topic_key ?? item.skill_name}
@@ -248,8 +240,8 @@ export function GapBlockers({ items }: { items: Blocker[] }) {
             <Badge variant="destructive">не хватает {item.gap}</Badge>
           </div>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </CollapsibleCard>
   )
 }
 
@@ -266,15 +258,12 @@ export function GapConfirmationQueue({
     return null
   }
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Что подтвердить для точного расчёта</CardTitle>
-        <CardDescription>
-          Навыки, которые сильнее всего уточнят подтверждённую готовность. Тест
-          можно пройти прямо здесь, без плана.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <CollapsibleCard
+      title="Что подтвердить для точного расчёта"
+      description="Навыки, которые сильнее всего уточнят подтверждённую готовность. Тест можно пройти прямо здесь, без плана."
+      storageKey="vacancy-confirmation"
+    >
+      <div className="flex flex-col gap-3">
         {items.map((item) => (
           <ConfirmationRow
             key={item.topic_key ?? item.skill_name}
@@ -283,8 +272,8 @@ export function GapConfirmationQueue({
             onUnauthorized={onUnauthorized}
           />
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </CollapsibleCard>
   )
 }
 
@@ -339,14 +328,12 @@ export function GapRecommendations({ items }: { items: Recommendation[] }) {
     return null
   }
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Что подтянуть в первую очередь</CardTitle>
-        <CardDescription>
-          Отсортировано по критичности, весу требования и размеру разрыва.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+    <CollapsibleCard
+      title="Что подтянуть в первую очередь"
+      description="Отсортировано по критичности, весу требования и размеру разрыва."
+      storageKey="vacancy-recommendations"
+    >
+      <div className="flex flex-col gap-4">
         {items.map((item) => (
           <div
             key={item.topic_key ?? item.skill_name}
@@ -368,7 +355,7 @@ export function GapRecommendations({ items }: { items: Recommendation[] }) {
             <span className="text-xs text-muted-foreground">{item.reason}</span>
           </div>
         ))}
-      </CardContent>
-    </Card>
+      </div>
+    </CollapsibleCard>
   )
 }

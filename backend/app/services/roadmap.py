@@ -6,7 +6,9 @@
 пересчитываются. Исходный анализ ответов и подобранные курсы не меняются.
 """
 
+import asyncio
 import json
+import logging
 import math
 import uuid
 from datetime import UTC, datetime
@@ -18,6 +20,7 @@ from urllib.parse import quote_plus
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.llm.base import ChatMessage, LLMProvider
 from app.models import (
     InterviewSession,
     InterviewTurn,
@@ -29,6 +32,8 @@ from app.models import (
 from app.ontology.topics import ONTOLOGY_TOPICS
 from app.services.learning_topics import NON_LEARNING_TOPIC_KEYS
 from app.services.normalization import normalize_name
+
+logger = logging.getLogger(__name__)
 
 CATALOG_PATH = Path(__file__).resolve().parents[1] / "data" / "courses.json"
 HOURS_PER_WEEK = 6
@@ -356,10 +361,13 @@ async def build_roadmap_snapshot(
                 "topic_name": topic.name,
                 "scores": [],
                 "missed": set(),
+                "feedback": [],
             },
         )
         entry["scores"].append(float(turn.score))
         entry["missed"].update(_clean_points(turn.missed_points))
+        if turn.feedback:
+            entry["feedback"].append(str(turn.feedback))
 
     skill_by_key: dict[str, VacancySkill] = {}
     vacancy = None
@@ -386,6 +394,7 @@ async def build_roadmap_snapshot(
                     "topic_name": topic.name,
                     "scores": [],
                     "missed": set(),
+                    "feedback": [],
                 }
 
     max_weight = max((skill.weight for skill in skill_by_key.values()), default=1.0)
@@ -433,6 +442,7 @@ async def build_roadmap_snapshot(
                 "target_level": max(70, required),
                 "reason": reason,
                 "focus": focus,
+                "feedback": " ".join(entry["feedback"][-2:])[:1200],
                 "courses": courses,
                 "documentation_url": documentation,
                 "hours_min": hours_min,
@@ -513,10 +523,136 @@ async def build_roadmap_snapshot(
     }
 
 
+_FOCUS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["topics"],
+    "properties": {
+        "topics": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["topic_key", "why", "focus", "check"],
+                "properties": {
+                    "topic_key": {"type": "string"},
+                    "why": {"type": "string"},
+                    "focus": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "minItems": 2,
+                        "maxItems": 6,
+                    },
+                    "check": {"type": "string"},
+                },
+            },
+        }
+    },
+}
+
+
+async def _generate_focus_explanations(
+    provider: LLMProvider,
+    snapshot: dict[str, Any],
+) -> bool:
+    """Дополняет снимок понятными объяснениями через LLM.
+
+    Один структурированный запрос на все темы. При ошибке снимок остаётся
+    с шаблонным текстом, отчёт не падает.
+    """
+    items = [
+        item
+        for phase in snapshot.get("phases", [])
+        for item in phase.get("items", [])
+    ][:8]
+    if not items:
+        return False
+    payload = [
+        {
+            "topic_key": item["topic_key"],
+            "topic_name": item["topic_name"],
+            "score": item.get("score"),
+            "target_level": item.get("target_level"),
+            "reason": item.get("reason"),
+            "feedback": item.get("feedback", ""),
+            "current_focus": item.get("focus", []),
+        }
+        for item in items
+    ]
+    messages = [
+        ChatMessage(
+            role="system",
+            content=(
+                "Ты методист по подготовке к техническим собеседованиям. "
+                "Объясняй темы простым русским языком. Не придумывай ссылки, "
+                "названия курсов и факты. Для каждой темы дай: почему она попала "
+                "в план, 3–5 конкретных пунктов для изучения и один способ "
+                "проверить понимание."
+            ),
+        ),
+        ChatMessage(
+            role="user",
+            content=(
+                "Темы для плана подготовки (JSON):\n"
+                + json.dumps(payload, ensure_ascii=False)
+                + "\nВерни JSON по схеме."
+            ),
+        ),
+    ]
+    try:
+        result = await asyncio.wait_for(
+            provider.generate_structured(
+                messages,
+                _FOCUS_SCHEMA,
+                schema_name="roadmap_focus",
+                temperature=0.2,
+                max_tokens=2500,
+            ),
+            timeout=30,
+        )
+    except Exception as exc:  # noqa: BLE001 — отчёт не должен падать из-за LLM
+        logger.warning("Не удалось сгенерировать пояснения roadmap: %s", exc)
+        return False
+
+    data = result.data if isinstance(result.data, dict) else {}
+    generated = {
+        str(item.get("topic_key")): item
+        for item in data.get("topics", [])
+        if isinstance(item, dict) and item.get("topic_key")
+    }
+    changed = False
+    for phase in snapshot.get("phases", []):
+        for item in phase.get("items", []):
+            explanation = generated.get(item["topic_key"])
+            if not explanation:
+                continue
+            why = str(explanation.get("why") or "").strip()
+            focus = [
+                str(point).strip()
+                for point in explanation.get("focus", [])
+                if str(point).strip()
+            ][:6]
+            check = str(explanation.get("check") or "").strip()
+            if why:
+                item["why"] = why[:1200]
+                changed = True
+            if focus:
+                item["focus"] = focus
+                changed = True
+            if check:
+                item["check"] = check[:800]
+                changed = True
+    if changed:
+        snapshot["focus_generated_at"] = datetime.now(UTC).isoformat()
+    return changed
+
+
 async def roadmap_for_report(
     session: AsyncSession,
     user_id: uuid.UUID,
     interview: InterviewSession,
+    *,
+    provider: LLMProvider | None = None,
 ) -> dict[str, Any]:
     """Возвращает снимок roadmap с текущим прогрессом."""
     snapshot = interview.roadmap_snapshot
@@ -524,6 +660,14 @@ async def roadmap_for_report(
         snapshot = await build_roadmap_snapshot(session, interview)
         interview.roadmap_snapshot = snapshot
         interview.roadmap_generated_at = datetime.now(UTC)
+        await session.commit()
+
+    if (
+        provider is not None
+        and not snapshot.get("focus_generated_at")
+        and await _generate_focus_explanations(provider, snapshot)
+    ):
+        interview.roadmap_snapshot = snapshot
         await session.commit()
 
     states = {

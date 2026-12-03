@@ -114,6 +114,8 @@ class RoadmapItemRead(BaseModel):
     status: str
     reason: str
     focus: list[str] = []
+    why: str | None = None
+    check: str | None = None
     courses: list[RoadmapCourseRead] = []
     documentation_url: str | None = None
     hours_min: int
