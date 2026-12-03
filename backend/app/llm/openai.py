@@ -92,6 +92,8 @@ class OpenAIProvider:
         except OpenAIError as exc:
             raise LLMError(f"LLM: запрос не выполнен — {exc}") from exc
 
+        if not completion.choices:
+            raise LLMError("LLM: пустой список вариантов ответа")
         choice = completion.choices[0].message
         try:
             tool_calls = tuple(
@@ -168,6 +170,8 @@ class OpenAIProvider:
                 messages, schema, max_tokens=max_tokens, temperature=temperature
             )
 
+        if not completion.choices:
+            raise LLMError("LLM: пустой список вариантов ответа")
         content = completion.choices[0].message.content
         if content is None:
             raise LLMError("LLM: пустой ответ при структурированной генерации")

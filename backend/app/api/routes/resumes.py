@@ -1,6 +1,7 @@
 """Эндпоинты резюме: загрузка, история, активное резюме и удаление."""
 
 import asyncio
+import logging
 from typing import Annotated
 from uuid import UUID
 
@@ -9,6 +10,7 @@ from sqlalchemy import func, select
 
 from app.api.deps import CurrentUser, DbSession, Embedder, LlmProvider
 from app.api.mappers import resume_read
+from app.llm.base import LLMError
 from app.models import Resume, ResumeSkill
 from app.schemas.analysis import ResumeCreate, ResumeRead, ResumeSummary
 from app.services.analysis import AnalysisError
@@ -25,6 +27,7 @@ from app.services.profile import (
 )
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -79,12 +82,19 @@ async def upload_resume(
     Повторная загрузка того же текста возвращает существующее резюме.
     """
     content = await _read_limited(file)
+    filename = file.filename or "resume"
     await file.close()
     try:
-        raw_text = await asyncio.to_thread(extract_resume_text, file.filename, content)
+        raw_text = await asyncio.to_thread(extract_resume_text, filename, content)
     except DocumentError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
+    except Exception as exc:
+        logger.exception("Не удалось извлечь текст резюме %s (%s байт)", filename, len(content))
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Не удалось прочитать файл. Загрузите PDF/DOCX с текстовым слоем.",
         ) from exc
 
     clean_title = (title or "").strip() or None
@@ -109,6 +119,20 @@ async def upload_resume(
     except AnalysisError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
+    except LLMError:
+        raise
+    except Exception as exc:
+        await db.rollback()
+        logger.exception(
+            "Не удалось обработать резюме %s (%s символов)", filename, len(raw_text)
+        )
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                "Не удалось обработать резюме. Попробуйте другой PDF/DOCX "
+                "или введите текст вручную."
+            ),
         ) from exc
 
     skills = await load_resume_skills(db, resume.id)
