@@ -18,7 +18,6 @@ import {
 } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { CollapsibleCard } from '@/components/CollapsibleCard'
-import { CreatePlanButton } from '@/components/CreatePlanButton'
 import { errorMessage } from '@/lib/errors'
 import { formatDate, sourceLabel } from '@/lib/labels'
 import { useAuthToken } from '@/lib/useAuthToken'
@@ -95,25 +94,6 @@ export default function ProfileSkillsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Профиль знаний</CardTitle>
-          <CardDescription>
-            Сначала загрузите резюме — AgentHR извлечёт навыки и оценит уровень по каждой
-            теме от 0 до 100. Разрывы по конкретной вакансии смотрите на странице вакансии.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Link to="/vacancies/new" className={buttonVariants()}>
-            Проверить вакансию
-          </Link>
-          {isEmpty ? null : <CreatePlanButton label="Построить план по профилю" />}
-          <Button variant="outline" onClick={() => void profileQuery.refetch()}>
-            Обновить
-          </Button>
-        </CardContent>
-      </Card>
-
       {isEmpty ? (
         <Card>
           <CardHeader>

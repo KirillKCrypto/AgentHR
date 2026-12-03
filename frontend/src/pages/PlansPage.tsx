@@ -142,7 +142,7 @@ export default function PlansPage() {
               size: 'sm',
             })}
           >
-            Общий
+            Общие
           </button>
           {tab === 'general' ? (
             activeGeneral ? (
@@ -165,22 +165,9 @@ export default function PlansPage() {
             <CardHeader>
               <CardTitle>Общего плана пока нет</CardTitle>
               <CardDescription>
-                Постройте общий план по профилю знаний. Пока активный план есть, новый
-                не создаётся.
+                Постройте общий план по профилю знаний. Кнопка создания — в шапке раздела.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              {activeGeneral ? (
-                <Link
-                  to={`/plans/${activeGeneral.id}`}
-                  className={buttonVariants({ variant: 'outline' })}
-                >
-                  Открыть общий план
-                </Link>
-              ) : (
-                <CreatePlanButton label="Построить общий план" />
-              )}
-            </CardContent>
           </Card>
         ) : (
           <VacancyPlanSuggestions

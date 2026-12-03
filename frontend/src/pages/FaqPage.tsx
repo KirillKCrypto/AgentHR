@@ -1,37 +1,11 @@
 import { Link } from 'react-router'
 
 import { CollapsibleCard } from '@/components/CollapsibleCard'
-import { buttonVariants } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card'
 
 export default function FaqPage() {
   return (
     <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Частые вопросы</CardTitle>
-          <CardDescription>
-            Как устроен AgentHR, что означают метрики и что делать на каждом экране.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Link to="/profile/resumes" className={buttonVariants()}>
-            Загрузить резюме
-          </Link>
-          <Link to="/vacancies/new" className={buttonVariants({ variant: 'outline' })}>
-            Проверить вакансию
-          </Link>
-          <Link to="/settings" className={buttonVariants({ variant: 'ghost' })}>
-            Настроить LLM
-          </Link>
-        </CardContent>
-      </Card>
+      <h1 className="text-2xl font-semibold">Частые вопросы</h1>
 
       <CollapsibleCard
         id="faq-start"

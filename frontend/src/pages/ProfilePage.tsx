@@ -3,7 +3,6 @@ import { NavLink, Outlet } from 'react-router'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -31,9 +30,6 @@ export default function ProfilePage() {
       <Card>
         <CardHeader>
           <CardTitle>Профиль</CardTitle>
-          <CardDescription>
-            Резюме, навыки и тесты разделены по разделам, чтобы не теряться в объёме.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <nav className="flex flex-wrap gap-2">
