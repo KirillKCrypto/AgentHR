@@ -28,6 +28,9 @@ LLM + Agent Harness + Tool Calling + Knowledge Graph + Persistent Memory + Adapt
   пока профиль не изменился;
 - банк вопросов по темам и сложности, полная генерация через CLI;
 - тесты из 10 вопросов с вариантами ответа, метрикой знания темы и разбором ошибок;
+- roadmap после интервью: слабые темы, курсы, материалы и оценка времени;
+- FAQ и onboarding-чеклист для новых пользователей;
+- облачный деплой: Neon, Render, Cloudflare Pages, опциональный STT на Modal;
 - provisional-темы для новых навыков, автоматическое ревью;
 - группы требований `AND/OR` и критичность `must_have` / `nice_to_have`;
 - метрики: `coverage_all`, `confirmed_readiness`, `critical_readiness`, `average_gap`.
@@ -86,11 +89,13 @@ uv run python -m scripts.seed_demo
 
 ## Статус
 
-M0–M5 закрыты. Онтология: этапы 1–7 закрыты (provisional-темы, backfill,
+M0–M6 закрыты. Онтология: этапы 1–7 закрыты (provisional-темы, backfill,
 автоматическое и ручное ревью, `AND/OR`, criticality, `evidence_type`/`verified_level`,
 критический гейт и диапазон готовности).
 M5 включает дашборд прогресса, живой прогресс плана и отдельный отчёт `/reports/:id`.
-Следующий этап — M6: E2E-сценарий и демо.
+M6 включает E2E-сценарий, демо-данные, mini-eval и облачный деплой
+(Neon + Render + Cloudflare Pages). После интервью формируется roadmap с курсами,
+материалами и прогрессом. Проект завершён.
 
 ## Документация
 

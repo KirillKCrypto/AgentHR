@@ -40,8 +40,12 @@ LLM + Agent Harness + Tool Calling + Knowledge Graph + Persistent Memory + Adapt
 - **Онтология:** этапы 1–4 закрыты — 90 canonical-тем, provisional-темы,
   backfill, CLI ревью, автоматическое ревью, `coverage_all` / `confirmed_readiness`,
   группы `AND/OR`, `criticality`.
-- **Следующий этап:** M6 — демо, E2E и mini-eval;
-  онтология — `evidence_type` / `verified_level`.
+- **M6 закрыт:** E2E-сценарий, демо-данные, mini-eval, облачный деплой
+  (Neon + Render + Cloudflare Pages), FAQ и onboarding-чеклист.
+- **Roadmap после интервью:** снимок плана, курсы и материалы, живой прогресс
+  по подтверждённым уровням.
+- **Проект завершён:** основные пользовательские сценарии реализованы и
+  проверены на локальном и облачном стенде.
 
 Подробный статус и план: [`docs/ONTOLOGY.md`](docs/ONTOLOGY.md),
 [`docs/ROADMAP.md`](docs/ROADMAP.md).
